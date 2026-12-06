@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>MUB 향 앱</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MUB">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400&display=swap">
 <style>
@@ -28,7 +36,11 @@ button:focus-visible{outline:2px solid #333a3a;outline-offset:2px}
 /* phones: the whole 393×852 screen is scaled as one piece, so proportions and layout never change */
 body.mob{background:#fff;display:block}
 .phone.mob{position:fixed;left:0;top:0;border-radius:0;box-shadow:none;transform-origin:0 0}
-.mob .sb,.mob .di{visibility:hidden}
+.mob .sb,.mob .di{display:none}
+.mob .scr{padding-top:0}
+#a2hs{position:absolute;left:12px;right:12px;bottom:96px;z-index:60;background:#111;color:#fff;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;display:none;gap:10px;align-items:flex-start}
+#a2hs.on{display:flex}
+#a2hs button{color:#a4a4a4;font-size:18px;line-height:1;padding:0 2px}
 .di{position:absolute;top:11px;left:50%;width:124px;height:36px;margin-left:-62px;border-radius:20px;background:#000;z-index:31;pointer-events:none}
 #sig rect,#wifi path{transition:opacity .3s}.off{opacity:.22}
 .sb{position:absolute;top:0;left:0;right:0;height:49px;display:flex;align-items:center;justify-content:space-between;padding:12px 30px 0 40px;font:600 16.6px/1 -apple-system,'SF Pro',system-ui;z-index:30;pointer-events:none}
@@ -253,6 +265,7 @@ body.mob{background:#fff;display:block}
 </section>
 
   <nav class="bn"><div><button data-go="scent">SCENT</button><button data-go="home">HOME</button><button data-go="archive">ARCHIVE</button></div></nav>
+  <div id="a2hs" role="note"><span>공유 버튼 <b>⬆︎</b> → <b>홈 화면에 추가</b>를 누르면 주소창 없이 앱처럼 열려요.</span><button id="a2hsX" aria-label="닫기">×</button></div>
   <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">기록 보기</button></div>
 
 <!-- menu sheet -->
@@ -508,11 +521,18 @@ if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>{const l=b.l
 const fit=()=>{const a=$('#app'),W=innerWidth,H=(window.visualViewport&&visualViewport.height)||innerHeight,
     mob=W<=500||(matchMedia('(pointer:coarse)').matches&&W<900);
   a.classList.toggle('mob',mob);document.body.classList.toggle('mob',mob);
-  if(mob){const k=Math.min(W/393,H/852);a.style.left=((W-393*k)/2)+'px';a.style.top=((H-852*k)/2)+'px';a.style.transform=`scale(${k})`;return}
+  if(mob){const base=803;let k=W/393,hd=H/k;// fill the width; only if the screen is unusually short, fit the height instead
+    if(hd<base){k=H/base;hd=base}
+    a.style.height=hd+'px';a.style.left=((W-393*k)/2)+'px';a.style.top='0px';a.style.transform=`scale(${k})`;return}
+  a.style.height='';
   a.style.left=a.style.top='';const k=Math.min(1,(H-40)/852,(W-40)/393);a.style.transform=k<1?`scale(${k})`:''};
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));if(window.visualViewport)visualViewport.addEventListener('resize',fit);clk();
 document.addEventListener('keydown',e=>{if(view!=='home'||!['ArrowLeft','ArrowRight'].includes(e.key))return;$('#rail').scrollBy({left:e.key==='ArrowRight'?85:-85,behavior:'smooth'})});
 go('home');requestAnimationFrame(centerRail);
+{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;let seen=false;
+  try{seen=localStorage.getItem('mub-a2hs')==='1'}catch(e){}
+  if(ios&&!standalone&&!seen&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host))$('#a2hs').classList.add('on');
+  $('#a2hsX').onclick=()=>{$('#a2hs').classList.remove('on');try{localStorage.setItem('mub-a2hs','1')}catch(e){}}}
 }
 </script>
 </body>
