@@ -51,6 +51,7 @@ body.mob{background:#fff;display:block}
 .scroll{overflow-y:auto;overflow-x:hidden;flex:1;scrollbar-width:none;padding-bottom:120px}
 .scroll::-webkit-scrollbar{display:none}
 /* top nav */
+.bn.glass{height:96px;padding-bottom:30px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
 .bn.tall{height:302px;background:linear-gradient(rgba(255,255,255,0),#fff);backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}
 .bn.tall::after{content:none}
 .tn{display:flex;align-items:center;justify-content:space-between;padding:20px 12px;height:58px;flex:none}
@@ -388,7 +389,9 @@ let ff=false,session=null,view='home',aDate=null,aTab='For You',fresh=false;
 /* ---------- navigation ---------- */
 // screen history: ← always returns to the screen you came from
 const HIST=[];
-let go;go=function(v){if(view&&v!==view){if(HIST[HIST.length-1]===v)HIST.pop();else HIST.push(view);if(HIST.length>30)HIST.shift()}view=v;$('.bn').classList.toggle('tall',v==='archive');document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
+// ARCHIVE: the big soft fade sits over the list only at the top; once you scroll it gives way to a frosted strip behind the nav
+$('#aScroll').addEventListener('scroll',()=>{if(view!=='archive')return;const sc=$('#aScroll').scrollTop>12;$('.bn').classList.toggle('tall',!sc);$('.bn').classList.toggle('glass',sc)},{passive:true});
+let go;go=function(v){if(view&&v!==view){if(HIST[HIST.length-1]===v)HIST.pop();else HIST.push(view);if(HIST.length>30)HIST.shift()}view=v;$('.bn').classList.toggle('tall',v==='archive'&&$('#aScroll').scrollTop<=12);$('.bn').classList.toggle('glass',v==='archive'&&$('#aScroll').scrollTop>12);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('.bn button').forEach(b=>b.classList.toggle('on',b.dataset.go===v||(v==='report'&&b.dataset.go==='archive')));
   ({home:renderHome,scent:renderScent,archive:renderArchive,report:renderReport})[v]()}
 document.addEventListener('click',e=>{const bk=e.target.closest('[data-back]');if(bk){go(HIST[HIST.length-1]||'home');return}const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
