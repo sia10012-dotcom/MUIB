@@ -116,7 +116,7 @@ body.mob{background:#fff;display:block}
   <div class="card"><button class="rst" id="hReset" aria-label="고른 향체 비우기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#a4a4a4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2A6 6 0 1 1 3 10.5"/><path d="M3 3.2v4h4"/></svg><span>비우기</span></button><span class="date af" id="hDate"></span><div class="cw" id="hCube"></div><div class="frost"></div><div class="ind" id="hInd"></div></div>
   <div class="q"><h1>What scent<br>do you need today?</h1><button class="play" id="hPlay" aria-label="향 태우기 시작"></button></div>
   <div id="rail" role="list"></div>
-  <div class="hint" id="hHint">향체를 좌우로 밀고, 탭해서 큐브에 담아보세요 (최대 4개)</div>
+  <div class="hint" id="hHint">향체를 좌우로 밀고, 탭해서 향로에 담아보세요 (최대 4개)</div>
   <div class="min af"><span style="font-size:24px;letter-spacing:-.48px" id="hMin">00</span><span style="font-size:20px;letter-spacing:-.4px;line-height:1.6">min</span><span id="hBump"></span></div>
 </section>
 
@@ -357,7 +357,7 @@ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lum=h=>{const[r,g,b]=rgb(h);return(.299*r+.587*g+.114*b)/255};
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const TODAY=new Date();const TK=dkey(TODAY);
-const music=ids=>{let h=7;[...ids].sort().join('|').split('').forEach(c=>h=(h*31+c.charCodeAt(0))%9973);return MUSIC[h%6]}; // each blend gets its own soundscape
+const music=ids=>MUSIC[musicIdx(ids)]; // each blend gets its own soundscape
 const mins=ids=>ids.reduce((a,id)=>a+BY[id].min,0); // each scent body burns for its own time
 const catOf=ids=>{const c={};ids.forEach(id=>c[BY[id].cat]=(c[BY[id].cat]||0)+1);return Object.keys(c).sort((a,b)=>c[b]-c[a])[0]};
 function icon(id,size,outline){const s=BY[id];const p=s.d.map(d=>`<path d="${d}"${outline?' vector-effect="non-scaling-stroke"':''}/>`).join('');
@@ -417,7 +417,7 @@ function renderHome(enter){
   document.querySelectorAll('#rail button').forEach(b=>{b.classList.toggle('sel',ids.includes(b.dataset.id));b.classList.toggle('off',!!session||(S.sel.length>=4&&!ids.includes(b.dataset.id)))});
   $('#hPlay').innerHTML=session?'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#333A3A"/><circle cx="15" cy="15" r="4" fill="#ff7a3d"><animate attributeName="r" values="3;5;3" dur="2s" repeatCount="indefinite"/></circle></svg>'
     :'<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="15" fill="#333A3A"/><path d="M19.5 14.134c.667.385.667 1.347 0 1.732l-6 3.464A1 1 0 0 1 12 18.464v-6.928a1 1 0 0 1 1.5-.866l6 3.464Z" fill="#fff"/></svg>';
-  $('#hHint').textContent=session?'향이 타고 있어요 · 재생 버튼을 눌러 돌아가기':ids.length?`${ids.map(id=>BY[id].ko).join(' · ')}  ·  다시 탭하면 빠져요`:'향체를 좌우로 밀고, 탭해서 큐브에 담아보세요 (최대 4개)';
+  $('#hHint').textContent=session?'향이 타고 있어요 · 재생 버튼을 눌러 돌아가기':ids.length?`${ids.map(id=>BY[id].ko).join(' · ')}  ·  다시 탭하면 빠져요`:'향체를 좌우로 밀고, 탭해서 향로에 담아보세요 (최대 4개)';
 }
 $('#hReset').onclick=()=>{if(session||!S.sel.length)return;const t=mins(S.sel);
   document.querySelectorAll('#hCube .l').forEach(l=>{l.style.transition='opacity .45s,transform .45s';l.style.opacity=0;l.style.transform='translateY(25%)'});
@@ -448,7 +448,7 @@ function renderScent(){sw();setFF();const ids=session?session.ids:S.sel,m=music(
   $('#sCube').innerHTML=cube(ids,159.09);$('#sIcons').innerHTML=ids.map(id=>icon(id,22,true)).join('');
   $('#mT').textContent=ids.length?m[0].replace('\n',' '):'—';$('#mS').textContent=ids.length?m[1]:'';
   $('#mLb').textContent='Music'+(S.sound?'':' · muted');
-  $('#sEmpty').textContent=ids.length?'':'HOME에서 향체를 골라 큐브를 채워주세요';
+  $('#sEmpty').textContent=ids.length?'':'HOME에서 향체를 골라 향로를 채워주세요';
   
   $('#glow').style.opacity=ids.length?.5:0;$('#glow').classList.toggle('breathe',!!session&&session.run);
   if(session){setBtn(session.run);paintBurn()}else{$('#sMin').textContent=pad(mins(ids));setBtn(false)}}
@@ -458,16 +458,47 @@ const setFF=()=>{$('#sFF').classList.toggle('on',ff);$('#sFF').setAttribute('ari
 $('#sFF').onclick=()=>{ff=!ff;if(session)session.last=performance.now();setFF()};
 $('#musicBtn').onclick=()=>{S.sound=!S.sound;save();$('#mLb').textContent='Music'+(S.sound?'':' · muted');audio(!!session&&session.run)};
 
-/* gentle wind-chime ambience (Web Audio, generated — no files) */
-let AC,MG,bt;
-function audio(on){try{if(on&&S.sound){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
-  if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination);const lp=AC.createBiquadFilter();lp.frequency.value=600;lp.connect(MG);
-    [110,164.8,220.5].forEach(f=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=.05;o.connect(g).connect(lp);o.start()})}
-  MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.linearRampToValueAtTime(.35,AC.currentTime+2);clearTimeout(bt);bell()}
-  else if(AC&&MG){MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.linearRampToValueAtTime(0,AC.currentTime+1.2);clearTimeout(bt)}}catch(e){}}
-function bell(){const f=[523.3,587.3,659.3,784,880,1046.5][Math.floor(Math.random()*6)],t=AC.currentTime;
-  [1,2.76].forEach((k,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(j?.02:.07,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+(j?1.2:3.5));o.connect(g).connect(MG);o.start(t);o.stop(t+4)});
-  bt=setTimeout(bell,1800+Math.random()*3500)}
+/* generative soundscapes (Web Audio, no files): the blend picks the scene (6 soundscapes = the music titles),
+   and every combination tunes it — root note, tempo, brightness and texture all come from the chosen scents */
+let AC,MG,scene=null;
+function musicIdx(ids){let h=7;[...ids].sort().join('|').split('').forEach(c=>h=(h*31+c.charCodeAt(0))%9973);return h%6}
+function hashOf(ids){let h=2166136261;ids.join('>').split('').forEach(c=>{h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0});return h}
+function buildScene(ids){
+  const h=hashOf(ids),R=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(h%2147483646+1),cats={Sleep:0,Relax:0,Focus:0};ids.forEach(id=>cats[BY[id].cat]++);
+  const mood=cats.Sleep>cats.Focus?'sleep':cats.Focus>cats.Sleep?'focus':'relax';
+  const root=[98,110,116.5,130.8,146.8,164.8][h%6]*(mood==='sleep'?.75:mood==='focus'?1.25:1),tempo=(mood==='sleep'?.65:mood==='focus'?1.35:1)*(.85+R()*.3),
+    bright=600+ids.reduce((a,id)=>a+lum(BY[id].c),0)/ids.length*1800,scale=[[1,9/8,5/4,3/2,5/3,2],[1,6/5,4/3,3/2,9/5,2],[1,9/8,4/3,3/2,27/16,2]][h%3];
+  const out=AC.createGain();out.gain.value=1;out.connect(MG);const nodes=[],tm=[];let on=false,bedsOn=true;
+  const keep=n=>(nodes.push(n),n),noise=(()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b})();
+  const loop=(fn,min,max)=>{const go=()=>{if(!on)return;fn();tm.push(setTimeout(go,(min+Math.random()*(max-min))/tempo))};tm.push(setTimeout(go,Math.random()*min))};
+  const pad=(vol)=>{if(!bedsOn)return;const lp=keep(AC.createBiquadFilter());lp.frequency.value=bright*.6;lp.connect(out);const lfo=keep(AC.createOscillator()),lg=AC.createGain();lfo.frequency.value=.05*tempo;lg.gain.value=bright*.25;lfo.connect(lg).connect(lp.frequency);lfo.start();
+    [1,1.5,2.005].forEach((k,i)=>{const o=keep(AC.createOscillator()),g=AC.createGain();o.type=i?'sine':'triangle';o.frequency.value=root*k;g.gain.value=vol/(i+1);o.connect(g).connect(lp);o.start()})};
+  const bed=(type,f,q,vol,sweep)=>{if(!bedsOn)return;const n=keep(AC.createBufferSource());n.buffer=noise;n.loop=true;const fl=keep(AC.createBiquadFilter());fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=vol;n.connect(fl).connect(g).connect(out);n.start();
+    if(sweep){const l=keep(AC.createOscillator()),lg=AC.createGain();l.frequency.value=sweep*tempo;lg.gain.value=f*.6;l.connect(lg).connect(fl.frequency);l.start();const l2=keep(AC.createOscillator()),g2=AC.createGain();l2.frequency.value=sweep*.7;g2.gain.value=vol*.8;l2.connect(g2).connect(g.gain);l2.start()}};
+  const tone=(f,vol,dec,type='sine',partial=2.76)=>{const t=AC.currentTime;[1,partial].forEach((k,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(j?vol*.25:vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dec*(j?.35:1));o.connect(g).connect(out);o.start(t);o.stop(t+dec+.1)})};
+  const pick=()=>root*4*scale[Math.floor(Math.random()*scale.length)]*(Math.random()<.3?2:1);
+  const burst=(f,q,vol,len)=>{const t=AC.currentTime,n=AC.createBufferSource();n.buffer=noise;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(fl).connect(g).connect(out);n.start(t,Math.random()*1.5);n.stop(t+len+.05)};
+  const chirp=(f0,f1,len,vol)=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+len*.2);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)};
+  const S6=[
+    ()=>{pad(.045);loop(()=>tone(pick(),.07,3.8),1800,4800)},                                                       // 새벽 산사의 풍경소리: temple chimes
+    ()=>{pad(.05);bed('lowpass',280,.7,.12);loop(()=>burst(1500+Math.random()*2500,3,.25+Math.random()*.3,.04+Math.random()*.06),70,520)}, // 장작불: crackle
+    ()=>{pad(.03);bed('bandpass',500+R()*500,.8,.18,.07);loop(()=>tone(pick()*1.5,.025,2.6),4000,9000)},           // 바람: wind + faint chimes
+    ()=>{pad(.035);bed('highpass',3000,.5,.012);loop(()=>{const b=2200+Math.random()*1600,n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)setTimeout(()=>on&&chirp(b,b*(1.25+Math.random()*.3),.08+Math.random()*.06,.05),i*110)},1500,5000)}, // 새소리: birds
+    ()=>{pad(.035);bed('highpass',1100,.4,.09);bed('lowpass',400,.5,.05);loop(()=>tone(1800+Math.random()*2600,.012,.18),60,260)}, // 빗소리: rain
+    ()=>{pad(.04);loop(()=>{const f=3800+R()*900,n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)setTimeout(()=>on&&tone(f,.022,.05,'sine',1.01),i*65)},500,1400);loop(()=>tone(pick()/2,.03,4.5),6000,12000)} // 풀벌레: crickets
+  ];
+  let built=false;
+  return{key:ids.join(),idx:musicIdx(ids),
+    play(v){if(v===on)return;on=v;if(v){bedsOn=!built;built=true;S6[musicIdx(ids)]();bedsOn=false}else tm.splice(0).forEach(clearTimeout)},
+    stop(){on=false;tm.splice(0).forEach(clearTimeout);nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}});try{out.disconnect()}catch(e){}}};
+}
+function audio(on){try{
+  if(on&&S.sound&&session){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
+    if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination)}
+    const key=session.ids.join();if(!scene||scene.key!==key){if(scene){const o=scene;setTimeout(()=>o.stop(),1200)}scene=buildScene(session.ids)}
+    scene.play(true);MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(.45,AC.currentTime,.7)}
+  else if(AC&&MG){MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(0,AC.currentTime,.35);
+    if(scene){scene.play(false);if(!session){const o=scene;scene=null;setTimeout(()=>o.stop(),1600)}}}}catch(e){}}
 
 /* ---------- Flow 3 · ARCHIVE: today's scent + journey ---------- */
 const recOn=k=>S.records.find(r=>r.date===k);
