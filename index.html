@@ -174,7 +174,7 @@ body.mob{background:#fff;display:block}
 #archive .mon small{font-size:12px;color:var(--g4);letter-spacing:0}
 #strip{display:flex;gap:10px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x}
 #pullZone{position:relative;touch-action:pan-x;cursor:grab}
-#pullZone .grab{display:flex;justify-content:center;padding:7px 0 0;height:15px}
+#pullZone .grab{display:flex;justify-content:center;padding:16px 0 0;height:24px}
 #pullZone .grab i{width:34px;height:4px;border-radius:2px;background:#e2e2e2;transition:background .2s,width .2s}
 #pullZone.hint .grab i{animation:nudgeDown 1.6s ease-in-out 2}
 @keyframes nudgeDown{50%{transform:translateY(4px);background:#bdbdbd}}
@@ -409,7 +409,7 @@ $('#rail').addEventListener('scroll',()=>{clearTimeout(wt);wt=setTimeout(wrap,14
   R.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();R.scrollBy({left:e.deltaY>0?85:-85,behavior:'smooth'})}},{passive:false});
   R.addEventListener('click',e=>{if(moved){e.stopImmediatePropagation();moved=false}},true)}
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||session)return;const id=b.dataset.id,k=S.sel.indexOf(id);
-  if(k>-1){S.sel.splice(k,1);renderHome();bump('−'+BY[id].min);sfx('out',id)}else if(S.sel.length<4){S.sel.push(id);renderHome(S.sel.length-1);bump('+'+BY[id].min);sfx('in',id,S.sel.length)}else{toast('향체는 최대 4개까지 담을 수 있어요');sfx('full')}
+  if(k>-1){S.sel.splice(k,1);renderHome();bump('−'+BY[id].min)}else if(S.sel.length<4){S.sel.push(id);renderHome(S.sel.length-1);bump('+'+BY[id].min)}else{toast('향체는 최대 4개까지 담을 수 있어요')}
   save()});
 function bump(t){const e=$('#hBump');e.textContent=t+' min';e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 function renderHome(enter){
@@ -428,7 +428,7 @@ function renderHome(enter){
 $('#hReset').onclick=()=>{if(session||!S.sel.length)return;const t=mins(S.sel);
   document.querySelectorAll('#hCube .l').forEach(l=>{l.style.transition='opacity .45s,transform .45s';l.style.opacity=0;l.style.transform='translateY(25%)'});
   document.querySelectorAll('#hInd .ico').forEach(i=>{i.style.transition='opacity .3s';i.style.opacity=0});
-  sfx('clear');setTimeout(()=>{S.sel=[];save();renderHome();bump('−'+t)},450)};
+  setTimeout(()=>{S.sel=[];save();renderHome();bump('−'+t)},450)};
 $('#hPlay').onclick=()=>{if(session){go('scent');return}
   if(!S.sel.length){const p=$('#hPlay');p.classList.remove('nudge');void p.offsetWidth;p.classList.add('nudge');toast('먼저 향체를 하나 이상 골라주세요');return}
   startBurn()};
@@ -464,18 +464,6 @@ const setFF=()=>{$('#sFF').classList.toggle('on',ff);$('#sFF').setAttribute('ari
 $('#sFF').onclick=()=>{ff=!ff;if(session)session.last=performance.now();setFF()};
 $('#musicBtn').onclick=()=>{S.sound=!S.sound;save();$('#mLb').textContent='Music'+(S.sound?'':' · muted');audio(!!session&&session.run)};
 
-/* tap sounds for the 향로: each scent body rings its own note as it drops in (a soft wooden 'tok' + a glassy bell),
-   leaving plays the same note softly falling, clearing sweeps down, a full 향로 gives a muted double tick */
-let SFX;
-function sfx(kind,id,n){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
-  if(!SFX){SFX=AC.createGain();SFX.gain.value=.55;SFX.connect(AC.destination)}
-  const t=AC.currentTime,notes=[523.3,587.3,659.3,784,880,1046.5,1174.7,1318.5,1568,1760],f=id?notes[BY[id].i]:660;
-  const tone=(fr,at,vol,dec,type='sine',glide)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(fr,t+at);if(glide)o.frequency.exponentialRampToValueAtTime(fr*glide,t+at+dec);
-    g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(vol,t+at+.006);g.gain.exponentialRampToValueAtTime(.0001,t+at+dec);o.connect(g).connect(SFX);o.start(t+at);o.stop(t+at+dec+.05)};
-  if(kind==='in'){tone(170,0,.22,.09,'sine',.55);tone(f,.02,.09,1.1);tone(f*2.76,.02,.02,.35);tone(f*1.5,.09,.03*(n||1),.8)}
-  else if(kind==='out'){tone(f,0,.05,.5,'sine',.7);tone(120,0,.1,.07,'sine',.6)}
-  else if(kind==='clear'){[0,1,2,3].forEach(i=>tone(1046.5/Math.pow(1.19,i),i*.07,.05,.45,'sine',.85))}
-  else if(kind==='full'){tone(220,0,.12,.06,'triangle');tone(220,.09,.1,.06,'triangle')}}catch(e){}}
 /* generative soundscapes (Web Audio, no files): the blend picks the scene (6 soundscapes = the music titles),
    and every combination tunes it — root note, tempo, brightness and texture all come from the chosen scents */
 let AC,MG,scene=null;
