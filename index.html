@@ -358,7 +358,7 @@ const SC=[
  {id:'mugwort',min:6,en:'Mugwort',ko:'쑥',cat:'Relax',c:'#BAC7E1',b:'#E1E8F8',w:32,h:32,d:['M28.5996 11.5032C26.9727 9.87635 24.9979 8.80882 22.9139 8.30404C22.4091 6.22356 21.345 4.24539 19.718 2.61851C18.5652 1.46913 17.2384 0.596008 15.8161 0.00255798C15.6763 0 15.5433 0 15.4103 0.00255798C13.988 0.592598 12.6612 1.46572 11.5016 2.61851C9.87463 4.24539 8.80707 6.21673 8.30228 8.30404C6.22172 8.80882 4.2469 9.87634 2.62339 11.4998C1.46374 12.656 0.590586 13.9862 0.00393839 15.4016C0.000527644 15.5448 0 15.6778 0.00393839 15.8143C0.590586 17.2365 1.46374 18.5632 2.61998 19.7228C4.2469 21.3497 6.22172 22.4172 8.30569 22.922C8.81048 25.0025 9.87463 26.9773 11.5016 28.6007C12.6578 29.7569 13.988 30.6301 15.4103 31.2201C15.5433 31.2235 15.6831 31.2201 15.8161 31.2201H15.8196C17.2384 30.6301 18.5652 29.7569 19.7214 28.6007C21.3484 26.9807 22.4159 25.0025 22.9173 22.922C25.0047 22.4172 26.9761 21.3497 28.603 19.7228C29.7593 18.5701 30.6324 17.2365 31.2191 15.8143C31.2225 15.6812 31.2225 15.5448 31.2191 15.4118C30.6324 13.9896 29.7593 12.656 28.603 11.5032H28.5996ZM15.6115 23.8941C11.0411 23.8941 7.33021 20.1867 7.33021 15.6096C7.33021 11.0325 11.0377 7.3286 15.6115 7.3286C20.1853 7.3286 23.8928 11.036 23.8928 15.6096C23.8928 20.1833 20.1853 23.8941 15.6115 23.8941Z']}
 ];
 const BY=Object.fromEntries(SC.map((s,i)=>[s.id,Object.assign(s,{i})]));
-const MUSIC=[['새벽 산사의\n풍경소리','흐트러진 마음을 다시 가다듬을 때'],['깊은 밤\n타닥이는 장작불','하루의 긴장을 천천히 내려놓을 때'],['잔잔한 바다의\n파도소리','깊게 숨을 고르고 싶을 때'],['안개 낀 숲의\n새소리','생각을 가볍게 비우고 싶을 때'],['고요한 숲의\n빗소리','깊은 집중이 필요할 때'],['늦은 밤\n풀벌레 소리','잠들기 전 마음을 고를 때']];
+const MUSIC=[['새벽 산사의\n풍경소리','흐트러진 마음을 다시 가다듬을 때'],['깊은 밤\n타닥이는 장작불','하루의 긴장을 천천히 내려놓을 때'],['잔잔한 바다의\n파도소리','깊게 숨을 고르고 싶을 때'],['안개 낀 숲의\n새소리','생각을 가볍게 비우고 싶을 때'],['고요한 숲의\n빗소리','깊은 집중이 필요할 때'],['늦은 밤\n풀벌레 소리','잠들기 전 마음을 고를 때'],['맑은 계곡의\n물소리','생각을 맑게 씻어내고 싶을 때'],['깊은 대숲의\n댓잎 소리','곧게 마음을 세우고 싶을 때']];
 
 // exact layer geometry of the Figma component "향체0-4" (% of the cube box): [left, top, width, height]; index 0 = first scent (bottom)
 // Figma component "향체0-4" (Archaive 24), true layer boxes in % of the cube: [left, top, width, height, glow anchor y%]
@@ -488,7 +488,21 @@ $('#musicBtn').onclick=toggleSound;
 /* generative soundscapes (Web Audio, no files): the blend picks the scene (6 soundscapes = the music titles),
    and every combination tunes it — root note, tempo, brightness and texture all come from the chosen scents */
 let AC,MG,scene=null;
-function musicIdx(ids){let h=7;[...ids].sort().join('|').split('').forEach(c=>h=(h*31+c.charCodeAt(0))%9973);return h%6}
+// which soundscape suits a blend: every scent body leans toward sounds that match its colour and character
+// 0 산사 풍경 · 1 장작불 · 2 파도 · 3 새소리 · 4 빗소리 · 5 풀벌레 · 6 계곡 물소리 · 7 대숲 댓잎
+const AFFINITY={
+  agarwood:{0:3,5:1},   // 침향 · deep navy — temple incense, dawn bells
+  cedar:{1:3,3:1},      // 시더우드 · dark brown — split wood on the fire
+  cinnamon:{1:3},       // 시나몬 · red-orange — embers, warmth
+  quince:{6:3,3:1},     // 모과 · sunny yellow-green — a bright running stream
+  bamboo:{7:3,4:1},     // 대나무 · deep green — the bamboo grove
+  mint:{6:3,2:1},       // 민트 · cool pale green — cold clear water
+  hinoki:{3:3,7:1},     // 편백 · olive — forest air and birds
+  sandalwood:{2:3,0:1}, // 샌달우드 · sand beige — the shore and the sea
+  lavender:{5:3,0:1},   // 라벤더 · violet — late night, crickets
+  mugwort:{4:3,3:1}     // 쑥 · pale blue — soft rain
+};
+function musicIdx(ids){const sc=new Array(8).fill(0);ids.forEach((id,i)=>{const a=AFFINITY[id]||{};for(const k in a)sc[k]+=a[k]*(1+(ids.length-i)*.01)});let best=0;sc.forEach((v,k)=>{if(v>sc[best])best=k});return best}
 function hashOf(ids){let h=2166136261;ids.join('>').split('').forEach(c=>{h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0});return h}
 function buildScene(ids){
   const h=hashOf(ids),R=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(h%2147483646+1),cats={Sleep:0,Relax:0,Focus:0};ids.forEach(id=>cats[BY[id].cat]++);
@@ -543,7 +557,21 @@ function buildScene(ids){
       loop(()=>drop(.02+Math.random()*.05,1.4+Math.random()*1.4,3500,.004+Math.random()*.004),8,45);
       loop(()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f0=900+Math.random()*1400;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*1.6,t+.025);
         g.gain.setValueAtTime(.035+Math.random()*.03,t);g.gain.exponentialRampToValueAtTime(.0001,t+.04);o.connect(g).connect(out);o.start(t);o.stop(t+.05);drop(.05,.8,1500,.012)},350,1600)}, // 빗소리
-    ()=>{/* 늦은 밤 풀벌레 소리: crickets + occasional low note, no droning pad */loop(()=>{const f=3800+R()*900,n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)setTimeout(()=>on&&tone(f,.022,.05,'sine',1.01),i*65)},500,1400);loop(()=>tone(pick()/2,.03,4.5),6000,12000)} // 풀벌레: crickets
+    ()=>{/* 늦은 밤 풀벌레 소리: crickets + occasional low note, no droning pad */loop(()=>{const f=3800+R()*900,n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)setTimeout(()=>on&&tone(f,.022,.05,'sine',1.01),i*65)},500,1400);loop(()=>tone(pick()/2,.03,4.5),6000,12000)}, // 풀벌레: crickets
+    ()=>{ // 맑은 계곡의 물소리: water running over stones — a bright wash plus dense little bubbles and gurgles
+      const wash=voice('bandpass',1800,.5,.06),body=voice('lowpass',600,.5,.04);wander(wash,'f',1300,2400,1.2,900,2200);wander(body,'g',.03,.06,1,1200,2600);
+      const bub=(f,len,vol)=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*(1.6+Math.random()*.8),t+len);
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+len*.25);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)};
+      loop(()=>bub(350+Math.random()*900,.018+Math.random()*.03,.02+Math.random()*.03),12,70);
+      loop(()=>{const n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)setTimeout(()=>on&&bub(180+Math.random()*260,.05+Math.random()*.05,.04),i*(40+Math.random()*60))},700,2400)}, // 계곡
+    ()=>{ // 깊은 대숲의 댓잎 소리: breeze through bamboo leaves (dry, papery rustle) and hollow stalks knocking together
+      const leaves=voice('highpass',2600,.4,.0),hush=voice('bandpass',900,.6,.0);
+      if(leaves){const sway=()=>{if(!on)return;const t=AC.currentTime,pk=.03+Math.random()*.05,up=1+Math.random()*2,dn=1.5+Math.random()*3;
+          leaves.g.gain.setTargetAtTime(pk,t,up/3);leaves.g.gain.setTargetAtTime(.006,t+up,dn/3);hush.g.gain.setTargetAtTime(pk*.9,t,up/3);hush.g.gain.setTargetAtTime(.01,t+up,dn/3);
+          tm.push(setTimeout(sway,(up+dn)*1000*(.6+Math.random()*.5)))};sway()}
+      loop(()=>{const n=3+Math.floor(Math.random()*7);for(let i=0;i<n;i++)setTimeout(()=>on&&burst(3500+Math.random()*3500,1.5,.02+Math.random()*.03,.02+Math.random()*.04),i*(18+Math.random()*45))},900,2600);
+      const knock=(f,vol)=>{const t=AC.currentTime;[1,2.32].forEach((k,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f*k;g.gain.setValueAtTime(j?vol*.35:vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+(j?.06:.16));o.connect(g).connect(out);o.start(t);o.stop(t+.2)})};
+      loop(()=>{const f=260+Math.random()*240;knock(f,.09);if(Math.random()<.6)setTimeout(()=>on&&knock(f*(.9+Math.random()*.25),.06),110+Math.random()*160)},2500,7000)}  // 대숲
   ];
   let built=false;
   return{key:ids.join(),idx:musicIdx(ids),
