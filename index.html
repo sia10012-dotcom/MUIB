@@ -476,18 +476,31 @@ function buildScene(ids){
     bright=600+ids.reduce((a,id)=>a+lum(BY[id].c),0)/ids.length*1800,scale=[[1,9/8,5/4,3/2,5/3,2],[1,6/5,4/3,3/2,9/5,2],[1,9/8,4/3,3/2,27/16,2]][h%3];
   const out=AC.createGain();out.gain.value=1;out.connect(MG);const nodes=[],tm=[];let on=false,bedsOn=true;
   const keep=n=>(nodes.push(n),n),noise=(()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b})();
+  const crack=(()=>{const len=Math.floor(AC.sampleRate*.03),b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(AC.sampleRate*.0022));return b})();
   const loop=(fn,min,max)=>{const go=()=>{if(!on)return;fn();tm.push(setTimeout(go,(min+Math.random()*(max-min))/tempo))};tm.push(setTimeout(go,Math.random()*min))};
   const pad=(vol)=>{if(!bedsOn)return;const lp=keep(AC.createBiquadFilter());lp.frequency.value=bright*.6;lp.connect(out);const lfo=keep(AC.createOscillator()),lg=AC.createGain();lfo.frequency.value=.05*tempo;lg.gain.value=bright*.25;lfo.connect(lg).connect(lp.frequency);lfo.start();
     [1,1.5,2.005].forEach((k,i)=>{const o=keep(AC.createOscillator()),g=AC.createGain();o.type=i?'sine':'triangle';o.frequency.value=root*k;g.gain.value=vol/(i+1);o.connect(g).connect(lp);o.start()})};
   const bed=(type,f,q,vol,sweep)=>{if(!bedsOn)return;const n=keep(AC.createBufferSource());n.buffer=noise;n.loop=true;const fl=keep(AC.createBiquadFilter());fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=vol;n.connect(fl).connect(g).connect(out);n.start();
-    if(sweep){const l=keep(AC.createOscillator()),lg=AC.createGain();l.frequency.value=sweep*tempo;lg.gain.value=f*.6;l.connect(lg).connect(fl.frequency);l.start();const l2=keep(AC.createOscillator()),g2=AC.createGain();l2.frequency.value=sweep*.7;g2.gain.value=vol*.8;l2.connect(g2).connect(g.gain);l2.start()}};
+    if(sweep){const l=keep(AC.createOscillator()),lg=AC.createGain();l.frequency.value=sweep*tempo;lg.gain.value=f*.6;l.connect(lg).connect(fl.frequency);l.start();const l2=keep(AC.createOscillator()),g2=AC.createGain();l2.frequency.value=sweep*.7;g2.gain.value=vol*.8;l2.connect(g2).connect(g.gain);l2.start()}return g};
   const tone=(f,vol,dec,type='sine',partial=2.76)=>{const t=AC.currentTime;[1,partial].forEach((k,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f*k;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(j?vol*.25:vol,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+dec*(j?.35:1));o.connect(g).connect(out);o.start(t);o.stop(t+dec+.1)})};
   const pick=()=>root*4*scale[Math.floor(Math.random()*scale.length)]*(Math.random()<.3?2:1);
   const burst=(f,q,vol,len)=>{const t=AC.currentTime,n=AC.createBufferSource();n.buffer=noise;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(fl).connect(g).connect(out);n.start(t,Math.random()*1.5);n.stop(t+len+.05)};
   const chirp=(f0,f1,len,vol)=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+len*.2);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(out);o.start(t);o.stop(t+len+.02)};
   const S6=[
     ()=>{pad(.045);loop(()=>tone(pick(),.07,3.8),1800,4800)},                                                       // 새벽 산사의 풍경소리: temple chimes
-    ()=>{pad(.05);bed('lowpass',280,.7,.12);loop(()=>burst(1500+Math.random()*2500,3,.25+Math.random()*.3,.04+Math.random()*.06),70,520)}, // 장작불: crackle
+    ()=>{ // 깊은 밤 타닥이는 장작불: low roar that breathes, airy hiss, clustered wood crackles and the odd snap
+      const roar=bed('lowpass',420,.5,.24),hiss=bed('highpass',5200,.4,.006);
+      if(roar){const walk=()=>{if(!on)return;const t=AC.currentTime;roar.gain.setTargetAtTime(.13+Math.random()*.14,t,.25);hiss&&hiss.gain.setTargetAtTime(.003+Math.random()*.007,t,.2);tm.push(setTimeout(walk,180+Math.random()*420))};walk()}
+      const click=(amp,rate,hp,dec)=>{const t=AC.currentTime,src=AC.createBufferSource();src.buffer=crack;src.playbackRate.value=rate;
+        const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.0001,t+dec);
+        src.connect(f).connect(g).connect(out);src.start(t);src.stop(t+dec+.02)};
+      const thump=()=>{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(140+Math.random()*60,t);o.frequency.exponentialRampToValueAtTime(60,t+.06);
+        g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+.08);o.connect(g).connect(out);o.start(t);o.stop(t+.1)};
+      loop(()=>{const big=Math.random()<.1,n=1+Math.floor(Math.random()**2*(big?9:5));
+        if(big&&Math.random()<.5)thump();
+        for(let i=0,acc=0;i<n;i++){acc+=i?6+Math.random()**2*70:0;const a=(i?.18+Math.random()*.35:big?.9:.35+Math.random()*.35),first=!i;
+          setTimeout(()=>on&&click(a,.55+Math.random()*1.3,big&&first?700:1400+Math.random()*1800,big&&first?.045:.006+Math.random()*.018),acc)}},70,520);
+      loop(()=>click(.03+Math.random()*.07,1.2+Math.random()*1.6,2500,.004),25,140)}, // 장작불 + fine sizzle of tiny embers
     ()=>{pad(.03);bed('bandpass',500+R()*500,.8,.18,.07);loop(()=>tone(pick()*1.5,.025,2.6),4000,9000)},           // 바람: wind + faint chimes
     ()=>{pad(.035);bed('highpass',3000,.5,.012);loop(()=>{const b=2200+Math.random()*1600,n=2+Math.floor(Math.random()*4);for(let i=0;i<n;i++)setTimeout(()=>on&&chirp(b,b*(1.25+Math.random()*.3),.08+Math.random()*.06,.05),i*110)},1500,5000)}, // 새소리: birds
     ()=>{pad(.035);bed('highpass',1100,.4,.09);bed('lowpass',400,.5,.05);loop(()=>tone(1800+Math.random()*2600,.012,.18),60,260)}, // 빗소리: rain
