@@ -107,7 +107,17 @@ body.mob{background:#fff;display:block}
 #rail button.sel::after{opacity:1}
 #rail button.off{opacity:.25}
 #home .hint{text-align:center;font-size:12px;color:var(--g4);height:16px;margin-top:2px}
-#hBump{position:absolute;margin-left:96px;margin-bottom:22px;font:300 13px var(--af);color:var(--g4);opacity:0}
+#home .mus{display:flex;align-items:center;gap:7px;margin:6px auto 0;height:28px;padding:0 12px 0 10px;border-radius:14px;background:var(--c7);font-size:12px;color:#606060;white-space:nowrap;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .3s,transform .3s}
+#home .mus.on{opacity:1;transform:none;pointer-events:auto}
+#home .mus b{font-weight:400;color:var(--ink)}
+#home .mus small{font-size:11px;color:var(--g4)}
+#home .mus .eqm{display:flex;gap:2px;align-items:flex-end;height:11px}
+#home .mus .eqm i{width:2px;height:3px;border-radius:1px;background:#a4a4a4}
+#home .mus.pl .eqm i{animation:eq .9s ease-in-out infinite;background:var(--ink)}#home .mus.pl .eqm i:nth-child(2){animation-delay:-.3s}#home .mus.pl .eqm i:nth-child(3){animation-delay:-.6s}
+#home .mus.swap b{animation:swapIn .45s ease}
+@keyframes swapIn{from{opacity:0;transform:translateY(5px)}}
+#home .min{margin-top:4px!important}
+#hBump{position:absolute;margin-left:118px;margin-bottom:6px;font:300 13px var(--af);color:var(--g4);opacity:0}
 #hBump.on{animation:bump 1.4s ease}
 @keyframes bump{15%{opacity:1;transform:translateY(-4px)}70%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
 #home .min{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:2px;color:var(--ink);margin-top:10px}
@@ -118,6 +128,7 @@ body.mob{background:#fff;display:block}
   <div class="q"><h1>What scent<br>do you need today?</h1><button class="play" id="hPlay" aria-label="향 태우기 시작"></button></div>
   <div id="rail" role="list"></div>
   <div class="hint" id="hHint">향체를 좌우로 밀고, 탭해서 향로에 담아보세요 (최대 4개)</div>
+  <button class="mus" id="hMus" aria-label="이 조합의 음악 미리듣기"></button>
   <div class="min af"><span style="font-size:24px;letter-spacing:-.48px" id="hMin">00</span><span style="font-size:20px;letter-spacing:-.4px;line-height:1.6">min</span><span id="hBump"></span></div>
 </section>
 
@@ -427,6 +438,14 @@ $('#rail').addEventListener('scroll',()=>{clearTimeout(wt);wt=setTimeout(wrap,14
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||session)return;const id=b.dataset.id,k=S.sel.indexOf(id);
   if(k>-1){S.sel.splice(k,1);renderHome();bump('−'+BY[id].min)}else if(S.sel.length<4){S.sel.push(id);renderHome(S.sel.length-1);bump('+'+BY[id].min)}else{toast('향체는 최대 4개까지 담을 수 있어요')}
   save()});
+// Home: show which soundscape the current blend will play; tap to listen before burning
+let lastMus='';
+function homeMusic(ids){const el=$('#hMus');if(session||!ids.length){el.classList.remove('on','pl');lastMus='';if(previewing&&view==='home')preview(null);return}
+  const m=music(ids)[0].replace('\n',' '),changed=m!==lastMus;lastMus=m;
+  el.innerHTML=`<span class="eqm" aria-hidden="true"><i></i><i></i><i></i></span><b>${m}</b><small>${previewing&&view==='home'?'재생 중':'미리듣기'}</small>`;el.classList.add('on');
+  if(changed){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}
+  if(previewing&&view==='home')preview([...ids]);el.classList.toggle('pl',previewing&&view==='home')}
+$('#hMus').onclick=()=>{if(session||!S.sel.length)return;if(previewing){preview(null)}else{if(!S.sound){toggleSound();if(!S.sound)return}preview([...S.sel])}homeMusic(S.sel)};
 function bump(t){const e=$('#hBump');e.textContent=t+' min';e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 function renderHome(enter){
   if(fresh&&!session&&view==='home'){fresh=false;S.sel=[];save();centerRail();$('#toast').classList.remove('on')}
@@ -439,6 +458,7 @@ function renderHome(enter){
   document.querySelectorAll('#rail button').forEach(b=>{b.classList.toggle('sel',ids.includes(b.dataset.id));b.classList.toggle('off',!!session||(S.sel.length>=4&&!ids.includes(b.dataset.id)))});
   $('#hPlay').innerHTML=session?'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="#333A3A"/><circle cx="15" cy="15" r="4" fill="#ff7a3d"><animate attributeName="r" values="3;5;3" dur="2s" repeatCount="indefinite"/></circle></svg>'
     :'<svg width="30" height="30" viewBox="0 0 30 30"><rect width="30" height="30" rx="15" fill="#333A3A"/><path d="M19.5 14.134c.667.385.667 1.347 0 1.732l-6 3.464A1 1 0 0 1 12 18.464v-6.928a1 1 0 0 1 1.5-.866l6 3.464Z" fill="#fff"/></svg>';
+  homeMusic(ids);
   $('#hHint').textContent=session?'향이 타고 있어요 · 재생 버튼을 눌러 돌아가기':ids.length?`${ids.map(id=>BY[id].ko).join(' · ')}  ·  다시 탭하면 빠져요`:'향체를 좌우로 밀고, 탭해서 향로에 담아보세요 (최대 4개)';
 }
 $('#hReset').onclick=()=>{if(session||!S.sel.length)return;const t=mins(S.sel);
