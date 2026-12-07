@@ -521,7 +521,11 @@ const AFFINITY={
   lavender:{5:3,0:1},   // 라벤더 · violet — late night, crickets
   mugwort:{4:3,3:1}     // 쑥 · pale blue — soft rain
 };
-function musicIdx(ids){const sc=new Array(8).fill(0);ids.forEach((id,i)=>{const a=AFFINITY[id]||{};for(const k in a)sc[k]+=a[k]*(1+(ids.length-i)*.01)});let best=0;sc.forEach((v,k)=>{if(v>sc[best])best=k});return best}
+// later picks weigh more (they also sit on top of the 향로), so the soundscape can shift as the blend grows;
+// on a tie the most recently added scent decides
+function musicIdx(ids){const sc=new Array(8).fill(0);ids.forEach((id,i)=>{const a=AFFINITY[id]||{},w=1+i*.6;for(const k in a)sc[k]+=a[k]*w});
+  const last=AFFINITY[ids[ids.length-1]]||{},lastTop=+Object.keys(last).sort((x,y)=>last[y]-last[x])[0];let best=isNaN(lastTop)?0:lastTop;
+  sc.forEach((v,k)=>{if(v>sc[best]+1e-9)best=k});return best}
 function hashOf(ids){let h=2166136261;ids.join('>').split('').forEach(c=>{h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0});return h}
 function buildScene(ids){
   const h=hashOf(ids),R=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(h%2147483646+1),cats={Sleep:0,Relax:0,Focus:0};ids.forEach(id=>cats[BY[id].cat]++);
