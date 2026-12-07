@@ -498,7 +498,20 @@ $('#list').onclick=e=>{const b=e.target.closest('.rc');if(b){aDate=b.dataset.k;r
   const end=()=>{if(y0===null)return;y0=null;if(lock!=='v')return;const v=dy/Math.max(1,performance.now()-t0);(P>.35||(v>.6&&dy>50))?open():back()};
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
   zone.addEventListener('click',e=>{if(lock==='v'){e.stopPropagation();e.preventDefault();lock=null}},true);
-  // ← on the report: the calendar folds back into the date circles
+  // on the report: swipe UP on the header / calendar → the calendar folds back into the date circles
+  {let u0=null,ux=0,ulk=null,ud=0,ut=0,sc0=0;const sc=rp.querySelector('.scroll'),zoneR=()=>[...rp.querySelectorAll('.tn,.hd,#cal')];
+    zoneR().forEach(z=>z.style.touchAction='pan-x');
+    rp.addEventListener('pointerdown',e=>{if(view!=='report'||!zoneR().some(z=>z.contains(e.target)))return;u0=e.clientY;ux=e.clientX;ulk=null;ud=0;ut=performance.now();sc0=sc.scrollTop});
+    addEventListener('pointermove',e=>{if(u0===null)return;const d=e.clientY-u0,dx=e.clientX-ux;
+      if(!ulk){if(Math.abs(d)<6&&Math.abs(dx)<6)return;ulk=Math.abs(d)>Math.abs(dx)?'v':'h';if(ulk==='h'){u0=null;return}
+        if(d<0&&sc0<=4){ulk='close';setup();paint(1)}else ulk='scroll'}
+      const k=app.getBoundingClientRect().height/H();
+      if(ulk==='scroll'){sc.scrollTop=sc0-d/k;return}
+      ud=Math.max(0,-d/k);paint(clamp(1-ud/(H()*.42)))},{passive:true});
+    const uend=()=>{if(u0===null)return;u0=null;if(ulk!=='close')return;const v=ud/Math.max(1,performance.now()-ut);
+      (P<.65||(v>.6&&ud>50))?back():tween(1,Math.max(200,420*(1-P)),clean)};
+    addEventListener('pointerup',uend);addEventListener('pointercancel',uend);}
+  // ← on the report: the same fold, played automatically
   rp.querySelector('.tn [data-go="archive"]').addEventListener('click',e=>{e.stopPropagation();setup();paint(1);
     rp.querySelector('.scroll').scrollTop=0;requestAnimationFrame(back)},true);
   let hinted=false;const oldGo=go;go=v=>{oldGo(v);if(v==='archive'&&!hinted){hinted=true;zone.classList.add('hint')}};}
