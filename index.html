@@ -157,7 +157,7 @@ body.mob{background:#fff;display:block}
 #scent .empty{position:absolute;inset:auto 0 22px;text-align:center;font-size:13px;color:#606060;z-index:3}
 </style>
 <section class="scr" id="scent">
-  <div class="tn" style="height:50px;padding:10px 12px"><button class="ib" data-go="home" aria-label="뒤로"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M15 23.75 6.25 15 15 6.25M6.25 15h17.5" stroke="#A4A4A4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="tn" style="height:50px;padding:10px 12px"><button class="ib" data-back aria-label="이전 화면으로"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M15 23.75 6.25 15 15 6.25M6.25 15h17.5" stroke="#A4A4A4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="hd"><h2>Scent time</h2><div class="tag">TAKE A MOMENT<br>WITH MUSIC</div></div>
   <div class="card"><div id="glow"></div><div class="cw" id="sCube"></div><div class="frost"></div><div class="empty" id="sEmpty"></div></div>
   <div class="info">
@@ -236,7 +236,7 @@ body.mob{background:#fff;display:block}
 </style>
 <section class="scr" id="archive">
   <div class="scroll" id="aScroll">
-    <div class="tn"><button class="ib" data-go="home" aria-label="뒤로"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M15 23.75 6.25 15 15 6.25M6.25 15h17.5" stroke="#A4A4A4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="tn"><button class="ib" data-back aria-label="이전 화면으로"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M15 23.75 6.25 15 15 6.25M6.25 15h17.5" stroke="#A4A4A4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <span class="mon" id="toReport"><span id="aMon"></span></span></div>
     <div id="pullZone"><div id="strip"></div><div class="grab" aria-hidden="true"><i></i></div></div>
     <div id="hero"></div>
@@ -385,10 +385,12 @@ const save=()=>{try{localStorage.setItem('mub-v1',JSON.stringify({month:TK.slice
 let ff=false,session=null,view='home',aDate=null,aTab='For You',fresh=false;
 
 /* ---------- navigation ---------- */
-let go;go=function(v){view=v;$('.bn').classList.toggle('tall',v==='archive');document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
+// screen history: ← always returns to the screen you came from
+const HIST=[];
+let go;go=function(v){if(view&&v!==view){if(HIST[HIST.length-1]===v)HIST.pop();else HIST.push(view);if(HIST.length>30)HIST.shift()}view=v;$('.bn').classList.toggle('tall',v==='archive');document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('.bn button').forEach(b=>b.classList.toggle('on',b.dataset.go===v||(v==='report'&&b.dataset.go==='archive')));
   ({home:renderHome,scent:renderScent,archive:renderArchive,report:renderReport})[v]()}
-document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
+document.addEventListener('click',e=>{const bk=e.target.closest('[data-back]');if(bk){go(HIST[HIST.length-1]||'home');return}const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 
 /* ---------- Flow 1 · HOME: pick scents, colours stack into the cube ---------- */
 // three copies of the 10 icons so the rail loops endlessly in both directions
