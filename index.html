@@ -647,6 +647,10 @@ function renderArchive(){
   heroPlay();
 }
 $('#hero').addEventListener('click',e=>{if(e.target.closest('.eq'))toggleSound()});
+// scrolling the list (up or down) while a card is open folds it back into its pill shape
+let cardGuard=0,cardBase=0;
+$('#aScroll').addEventListener('scroll',()=>{const o=document.querySelector('#list .rc.open');if(!o||performance.now()<cardGuard)return;
+  if(Math.abs($('#aScroll').scrollTop-cardBase)>36){o.classList.remove('open');o.setAttribute('aria-expanded','false');heroPlay()}},{passive:true});
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
 $('#list').onclick=e=>{if(e.target.closest('.rc.open .eq')){toggleSound();return}const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
@@ -654,6 +658,7 @@ $('#list').onclick=e=>{if(e.target.closest('.rc.open .eq')){toggleSound();return
     else{b.classList.remove('open');b.setAttribute('aria-expanded','false');heroPlay()}return}
   document.querySelectorAll('#list .rc.open').forEach(o=>{o.classList.remove('open');o.setAttribute('aria-expanded','false')});
   b.classList.add('open');b.setAttribute('aria-expanded','true');preview([...r.ids]);$('#hero').classList.add('quiet');
+  cardGuard=performance.now()+1100;setTimeout(()=>{cardBase=$('#aScroll').scrollTop},1150);
   setTimeout(()=>{const sc=$('#aScroll'),br=b.getBoundingClientRect(),sr=sc.getBoundingClientRect(),k=sr.height/sc.clientHeight,over=br.bottom-(sr.bottom-130*k);if(over>0)sc.scrollBy({top:over/k,behavior:'smooth'})},420)};
 /* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
    the report's header writes itself in, and ARCHIVE behind melts into a blur */
