@@ -228,6 +228,10 @@ body.mob{background:#fff;display:block}
 .rc .ex .st{right:18px;bottom:13px;text-align:right;font:300 22px var(--af);color:var(--ink)}
 .rc .ex .st small{display:block;font-size:12px;color:var(--g4);letter-spacing:-.24px}
 .rc .ex .st i{font-style:normal;font-size:17px}
+.rc .ex .eq{right:52px;top:20px;display:flex;gap:2px;align-items:flex-end;height:12px}
+.rc .ex .eq i{width:2px;height:4px;border-radius:1px;background:#a4a4a4}
+.rc.open .ex .eq i{animation:eq .9s ease-in-out infinite}.rc.open .ex .eq i:nth-child(2){animation-delay:-.3s}.rc.open .ex .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{50%{height:12px}}
 .rc .ex .add{right:14px;top:12px;width:26px;height:26px;display:grid;place-items:center;pointer-events:none;transition:transform .2s}
 .rc.open .ex .add{pointer-events:auto}
 .rc .ex .add::before{content:"";position:absolute;inset:-10px}
@@ -391,7 +395,7 @@ let ff=false,session=null,view='home',aDate=null,aTab='For You',fresh=false;
 const HIST=[];
 // ARCHIVE: the big soft fade sits over the list only at the top; once you scroll it gives way to a frosted strip behind the nav
 $('#aScroll').addEventListener('scroll',()=>{if(view!=='archive')return;const sc=$('#aScroll').scrollTop>12;$('.bn').classList.toggle('tall',!sc);$('.bn').classList.toggle('glass',sc)},{passive:true});
-let go;go=function(v){if(view&&v!==view){if(HIST[HIST.length-1]===v)HIST.pop();else HIST.push(view);if(HIST.length>30)HIST.shift()}view=v;$('.bn').classList.toggle('tall',v==='archive'&&$('#aScroll').scrollTop<=12);$('.bn').classList.toggle('glass',v==='archive'&&$('#aScroll').scrollTop>12);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
+let go;go=function(v){if(v!=='archive')preview(null);if(view&&v!==view){if(HIST[HIST.length-1]===v)HIST.pop();else HIST.push(view);if(HIST.length>30)HIST.shift()}view=v;$('.bn').classList.toggle('tall',v==='archive'&&$('#aScroll').scrollTop<=12);$('.bn').classList.toggle('glass',v==='archive'&&$('#aScroll').scrollTop>12);document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===v));
   document.querySelectorAll('.bn button').forEach(b=>b.classList.toggle('on',b.dataset.go===v||(v==='report'&&b.dataset.go==='archive')));
   ({home:renderHome,scent:renderScent,archive:renderArchive,report:renderReport})[v]()}
 document.addEventListener('click',e=>{const bk=e.target.closest('[data-back]');if(bk){go(HIST[HIST.length-1]||'home');return}const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
@@ -515,7 +519,14 @@ function buildScene(ids){
     play(v){if(v===on)return;on=v;if(v){bedsOn=!built;built=true;S6[musicIdx(ids)]();bedsOn=false}else tm.splice(0).forEach(clearTimeout)},
     stop(){on=false;tm.splice(0).forEach(clearTimeout);nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}});try{out.disconnect()}catch(e){}}};
 }
-function audio(on){try{
+// journey cards: an opened card replays the soundscape that played while it burned
+let previewing=false;
+function preview(ids){try{if(session)return;if(!ids){if(!previewing||!AC||!MG)return;previewing=false;MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(0,AC.currentTime,.3);
+    if(scene){const o=scene;scene=null;o.play(false);setTimeout(()=>o.stop(),1500)}return}
+  if(!S.sound)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination)}
+  const key=ids.join();if(!scene||scene.key!==key){if(scene){const o=scene;o.play(false);setTimeout(()=>o.stop(),900)}scene=buildScene(ids)}
+  previewing=true;scene.play(true);MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(.45,AC.currentTime,.5)}catch(e){}}
+function audio(on){try{if(on)previewing=false;
   if(on&&S.sound&&session){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
     if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination)}
     const key=session.ids.join();if(!scene||scene.key!==key){if(scene){const o=scene;setTimeout(()=>o.stop(),1200)}scene=buildScene(session.ids)}
@@ -526,7 +537,7 @@ function audio(on){try{
 /* ---------- Flow 3 · ARCHIVE: today's scent + journey ---------- */
 const recOn=k=>S.records.find(r=>r.date===k);
 let LIST=[];
-function renderArchive(){
+function renderArchive(){preview(null);
   if(!aDate)aDate=recOn(TK)?TK:(S.records[0]||{}).date||TK;
   $('#aMon').textContent=MON[TODAY.getMonth()];
   const last=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0).getDate();let h='';
@@ -546,16 +557,16 @@ function renderArchive(){
       <div class="tx"><p>${m}</p><b>${x.min} <small>min</small></b></div>
       <div class="ex"><span class="d">${MON[d.getMonth()]} , ${d.getDate()}</span><span class="t">${m}</span>
         <span class="add" role="button" aria-label="이 블렌드를 향로에 담기"><svg width="26" height="26" viewBox="0 0 19 19"><circle cx="9.5" cy="9.5" r="9.5"/><path d="M9.75 5v9.5M5 9.75h9.5" stroke="#F7F7F7" stroke-width=".8" stroke-linecap="round"/></svg></span>
-        <span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
     :'<div class="emptyList">아직 이 무드의 기록이 없어요</div>';
 }
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
 $('#list').onclick=e=>{const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
-  if(b.classList.contains('open')){if(e.target.closest('.add')){b.classList.add('adding');setTimeout(()=>loadBlend([...r.ids],music(r.ids)[0].replace('\n',' ')),260)}
-    else{b.classList.remove('open');b.setAttribute('aria-expanded','false')}return}
+  if(b.classList.contains('open')){if(e.target.closest('.add')){preview(null);b.classList.add('adding');setTimeout(()=>loadBlend([...r.ids],music(r.ids)[0].replace('\n',' ')),260)}
+    else{b.classList.remove('open');b.setAttribute('aria-expanded','false');preview(null)}return}
   document.querySelectorAll('#list .rc.open').forEach(o=>{o.classList.remove('open');o.setAttribute('aria-expanded','false')});
-  b.classList.add('open');b.setAttribute('aria-expanded','true');
+  b.classList.add('open');b.setAttribute('aria-expanded','true');preview([...r.ids]);
   setTimeout(()=>{const sc=$('#aScroll'),br=b.getBoundingClientRect(),sr=sc.getBoundingClientRect(),k=sr.height/sc.clientHeight,over=br.bottom-(sr.bottom-130*k);if(over>0)sc.scrollBy({top:over/k,behavior:'smooth'})},420)};
 /* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
    the report's header writes itself in, and ARCHIVE behind melts into a blur */
