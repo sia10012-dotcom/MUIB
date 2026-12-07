@@ -235,6 +235,11 @@ body.mob{background:#fff;display:block}
 .rc .ex .eq i{width:2px;height:4px;border-radius:1px;background:#a4a4a4}
 .rc.open .ex .eq i{animation:eq .9s ease-in-out infinite}.rc.open .ex .eq i:nth-child(2){animation-delay:-.3s}.rc.open .ex .eq i:nth-child(3){animation-delay:-.6s}
 @keyframes eq{50%{height:12px}}
+.rc.open .ex .eq{pointer-events:auto;cursor:pointer}
+.rc .ex .eq::before,#hero .eq::before{content:"";position:absolute;inset:-14px -10px}
+#hero .eq{cursor:pointer}
+body.muted .eq i{animation:none!important;height:4px!important;opacity:.5}
+body.muted .eq::after{content:"";position:absolute;left:-2px;right:-2px;top:50%;height:1px;background:#a4a4a4;transform:rotate(-35deg)}
 .rc .ex .add{right:14px;top:12px;width:26px;height:26px;display:grid;place-items:center;pointer-events:none;transition:transform .2s}
 .rc.open .ex .add{pointer-events:auto}
 .rc .ex .add::before{content:"";position:absolute;inset:-10px}
@@ -473,7 +478,12 @@ $('#sBtn').onclick=()=>{if(!session){if(S.sel.length)startBurn();else go('home')
   session.run=!session.run;session.last=performance.now();setBtn(session.run);$('#glow').classList.toggle('breathe',session.run);audio(session.run)};
 const setFF=()=>{$('#sFF').classList.toggle('on',ff);$('#sFF').setAttribute('aria-pressed',ff);};
 $('#sFF').onclick=()=>{ff=!ff;if(session)session.last=performance.now();setFF()};
-$('#musicBtn').onclick=()=>{S.sound=!S.sound;save();$('#mLb').textContent='Music'+(S.sound?'':' · muted');audio(!!session&&session.run)};
+// one mute for the whole app: the eq icons, the Music block and the settings switch all flip the same thing
+function toggleSound(){S.sound=!S.sound;save();document.body.classList.toggle('muted',!S.sound);$('#mLb').textContent='Music'+(S.sound?'':' · muted');try{sw()}catch(e){}
+  if(!S.sound){preview(null);audio(false);return}
+  if(session&&session.run){audio(true);return}
+  if(view==='archive'){const o=document.querySelector('#list .rc.open');if(o&&LIST[+o.dataset.i]){preview([...LIST[+o.dataset.i].ids]);return}heroPlay()}}
+$('#musicBtn').onclick=toggleSound;
 
 /* generative soundscapes (Web Audio, no files): the blend picks the scene (6 soundscapes = the music titles),
    and every combination tunes it — root note, tempo, brightness and texture all come from the chosen scents */
@@ -551,7 +561,7 @@ function renderArchive(){
   $('#strip').innerHTML=h;const on=$('#strip .on');if(on)$('#strip').scrollLeft=on.offsetLeft-$('#strip').clientWidth/2+21;
   const r=recOn(aDate),dd=new Date(aDate+'T00:00');
   $('#hero').innerHTML=`<span class="d af">${MON[dd.getMonth()]} , ${dd.getDate()}</span>`+(r?
-    `<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div class="t">${music(r.ids)[0]}</div><div class="cw">${cube(r.ids,137.19)}</div><div class="frost" style="border-radius:0"></div><div class="ic">${r.ids.map(id=>icon(id,20)).join('')}</div><div class="st af"><small>SCENT TIME</small><span style="font-size:24px">${r.min}</span> <span style="font-size:18px">min</span></div>`
+    `<span class="eq" role="button" aria-label="소리 켜기/끄기"><i></i><i></i><i></i></span><div class="t">${music(r.ids)[0]}</div><div class="cw">${cube(r.ids,137.19)}</div><div class="frost" style="border-radius:0"></div><div class="ic">${r.ids.map(id=>icon(id,20)).join('')}</div><div class="st af"><small>SCENT TIME</small><span style="font-size:24px">${r.min}</span> <span style="font-size:18px">min</span></div>`
     :`<div class="cw">${cube([],137.19)}</div><div class="frost" style="border-radius:0"></div><div class="none">${aDate===TK?'아직 오늘 태운 향이 없어요':'이 날은 향을 태우지 않았어요'}</div>`);
   const cats=['For You','Relax','Focus','Sleep'],cnt=c=>c==='For You'?S.records.length:S.records.filter(x=>catOf(x.ids)===c).length;
   $('#tabs').innerHTML=cats.map(c=>`<button class="${c===aTab?'on':''}" data-c="${c}">${c}<sup>${cnt(c)}</sup></button>`).join('');
@@ -561,13 +571,14 @@ function renderArchive(){
       <div class="tx"><p>${m}</p><b>${x.min} <small>min</small></b></div>
       <div class="ex"><span class="d">${MON[d.getMonth()]} , ${d.getDate()}</span><span class="t">${m}</span>
         <span class="add" role="button" aria-label="이 블렌드를 향로에 담기"><svg width="26" height="26" viewBox="0 0 19 19"><circle cx="9.5" cy="9.5" r="9.5"/><path d="M9.75 5v9.5M5 9.75h9.5" stroke="#F7F7F7" stroke-width=".8" stroke-linecap="round"/></svg></span>
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
+        <span class="eq" role="button" aria-label="소리 켜기/끄기"><i></i><i></i><i></i></span><span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
     :'<div class="emptyList">아직 이 무드의 기록이 없어요</div>';
   heroPlay();
 }
+$('#hero').addEventListener('click',e=>{if(e.target.closest('.eq'))toggleSound()});
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
-$('#list').onclick=e=>{const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
+$('#list').onclick=e=>{if(e.target.closest('.rc.open .eq')){toggleSound();return}const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
   if(b.classList.contains('open')){if(e.target.closest('.add')){preview(null);b.classList.add('adding');setTimeout(()=>loadBlend([...r.ids],music(r.ids)[0].replace('\n',' ')),260)}
     else{b.classList.remove('open');b.setAttribute('aria-expanded','false');heroPlay()}return}
   document.querySelectorAll('#list .rc.open').forEach(o=>{o.classList.remove('open');o.setAttribute('aria-expanded','false')});
@@ -669,7 +680,7 @@ let tt;function toast(t,fn){$('#toastT').textContent=t;$('#toastB').style.displa
 const sw=()=>{$('#swSound').classList.toggle('on',S.sound)};
 $('#menuBtn').onclick=()=>{sw();$('#sheet').classList.add('on')};
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
-$('#optSound').onclick=()=>{S.sound=!S.sound;save();sw();audio(!!session&&session.run)};
+$('#optSound').onclick=toggleSound;document.body.classList.toggle('muted',!S.sound);
 $('#optReset').onclick=()=>{S.records=seed();S.sel=[];aDate=null;save();$('#sheet').classList.remove('on');renderHome();toast('예시 기록으로 되돌렸어요')};
 const clk=()=>{const d=new Date();$('#clock').textContent=(d.getHours()%12||12)+':'+pad(d.getMinutes());setTimeout(clk,(60-d.getSeconds())*1000+50)};
 /* live status bar: battery (Chrome/Edge), online state + connection quality where the browser exposes it */
