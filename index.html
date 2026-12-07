@@ -539,6 +539,8 @@ function preview(ids){try{if(session)return;if(!ids){if(!previewing||!AC||!MG)re
   if(!S.sound)return;AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination)}
   const key=ids.join();if(!scene||scene.key!==key){if(scene){const o=scene;o.play(false);setTimeout(()=>o.stop(),900)}scene=buildScene(ids)}
   previewing=true;scene.play(true);MG.gain.cancelScheduledValues(AC.currentTime);MG.gain.setTargetAtTime(.45,AC.currentTime,.5)}catch(e){}}
+// keep the loop going: if the phone pauses audio (screen off, app switch), pick it back up on return
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AC&&S.sound&&(previewing||(session&&session.run))){try{AC.resume()}catch(e){}}});
 function audio(on){try{if(on)previewing=false;
   if(on&&S.sound&&session){AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();
     if(!MG){MG=AC.createGain();MG.gain.value=0;MG.connect(AC.destination)}
