@@ -186,6 +186,7 @@ body.mob{background:#fff;display:block}
 .chip{transition:transform .2s}
 .chip:active{transform:scale(.9)}
 .chip.today{background:#000;color:#fff;font-family:var(--pf);font-weight:400}
+.chip.todayDone,#cal .gr .todayDone{font-family:var(--pf);font-weight:600}
 .chip.on{box-shadow:0 0 0 2px #fff,0 0 0 3px #333a3a}
 #hero{position:relative;height:326px;background:var(--c7);margin-top:25px;overflow:hidden}
 #hero .d{position:absolute;left:16px;top:13px;font-size:16px;color:var(--g4);letter-spacing:-.32px;z-index:2}
@@ -527,8 +528,8 @@ function renderArchive(){
   $('#aMon').textContent=MON[TODAY.getMonth()];
   const last=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0).getDate();let h='';
   for(let d=1;d<=last;d++){const k=dkey(new Date(TODAY.getFullYear(),TODAY.getMonth(),d)),r=recOn(k);
-    let st='';if(r&&k!==TK){const c=BY[r.ids[0]].c,[R,G,B]=rgb(c);st=`style="background:rgba(${R},${G},${B},.7);color:${lum(c)<.55?'#fff':'#838383'}"`}
-    h+=`<button class="chip${k===TK?' today':''}${k===aDate?' on':''}" data-k="${k}" ${st} aria-label="${d}일 기록 보기">${d}</button>`}
+    let st='';if(r){const c=BY[r.ids[0]].c,[R,G,B]=rgb(c);st=`style="background:rgba(${R},${G},${B},.7);color:${lum(c)<.55?'#fff':'#838383'}"`}
+    h+=`<button class="chip${k===TK?(r?' todayDone':' today'):''}${k===aDate?' on':''}" data-k="${k}" ${st} aria-label="${d}일 기록 보기">${d}</button>`}
   $('#strip').innerHTML=h;const on=$('#strip .on');if(on)$('#strip').scrollLeft=on.offsetLeft-$('#strip').clientWidth/2+21;
   const r=recOn(aDate),dd=new Date(aDate+'T00:00');
   $('#hero').innerHTML=`<span class="d af">${MON[dd.getMonth()]} , ${dd.getDate()}</span>`+(r?
@@ -611,8 +612,8 @@ function renderReport(){const y=TODAY.getFullYear(),mo=TODAY.getMonth(),first=ne
   let g='<div class="wd">'+['sun','mon','tue','wed','thu','fri','sat'].map(d=>`<span>${d}</span>`).join('')+'</div><div class="gr">';
   for(let i=0;i<first;i++)g+='<span class="lead"></span>';
   for(let d=1;d<=last;d++){const k=dkey(new Date(y,mo,d)),r=recOn(k);
-    if(k===TK)g+=`<button class="today${r?' rec':''}" data-k="${k}">${d}</button>`;
-    else if(r){const c=BY[r.ids[0]].c,[R,G,B]=rgb(c);g+=`<button class="rec" data-k="${k}" style="background:rgba(${R},${G},${B},.7);color:${lum(c)<.55?'#fff':'#838383'}" aria-label="${d}일 기록 보기">${d}</button>`}
+    if(k===TK&&!r)g+=`<button class="today" data-k="${k}">${d}</button>`;
+    else if(r){const c=BY[r.ids[0]].c,[R,G,B]=rgb(c);g+=`<button class="rec${k===TK?' todayDone':''}" data-k="${k}" style="background:rgba(${R},${G},${B},.7);color:${lum(c)<.55?'#fff':'#838383'}" aria-label="${d}일 기록 보기">${d}</button>`}
     else g+=`<span class="${d<TODAY.getDate()?'past':''}" data-k="${k}">${d}</span>`}
   $('#cal').innerHTML=g+'</div>';
   const c={};let tot=0;S.records.forEach(r=>r.ids.forEach(id=>{c[id]=(c[id]||0)+1;tot++}));
