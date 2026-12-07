@@ -201,15 +201,33 @@ body.mob{background:#fff;display:block}
 #tabs button sup{font-size:12px;line-height:1.6}
 #tabs button.on{color:#121212}
 #list{display:flex;flex-direction:column;gap:10px;padding:0 20px}
-.rc{position:relative;height:159px;border-radius:100px;overflow:hidden;width:100%;text-align:left;flex:none;transition:transform .2s}
-.rc:active{transform:scale(.98)}
-.rc::before{content:"";position:absolute;inset:0;border-radius:60px;background:var(--c7);filter:blur(15.7px)}
-.rc .cw{position:absolute;left:59px;top:50%;transform:translateY(-50%)}
-.rc .fr{position:absolute;inset:-1px;border-radius:100px;pointer-events:none;backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);background:rgba(255,255,255,.1)}
-.rc .tx{position:absolute;left:204px;top:35px;width:130px}
+.rc{position:relative;height:159px;border-radius:100px;overflow:hidden;width:100%;text-align:left;flex:none;transition:height .6s cubic-bezier(.2,.8,.2,1),border-radius .6s cubic-bezier(.2,.8,.2,1),transform .2s}
+.rc:active{transform:scale(.985)}
+.rc::before{content:"";position:absolute;inset:0;border-radius:60px;background:var(--c7);filter:blur(15.7px);transition:border-radius .6s,filter .6s}
+.rc .cw{position:absolute;left:100.6px;top:79.5px;transform:translate(-50%,-50%) scale(.6063);transition:left .6s cubic-bezier(.2,.8,.2,1),top .6s cubic-bezier(.2,.8,.2,1),transform .6s cubic-bezier(.2,.8,.2,1)}
+.rc .fr{position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;backdrop-filter:blur(2.5px);-webkit-backdrop-filter:blur(2.5px);background:rgba(255,255,255,.1)}
+.rc .tx{position:absolute;left:204px;top:35px;width:130px;transition:opacity .22s,transform .4s}
 .rc .tx p{margin:0;font-size:14px;letter-spacing:-.28px;white-space:pre;color:var(--ink)}
 .rc .tx b{display:block;margin-top:15px;font:300 24px var(--af);letter-spacing:-.48px;color:var(--ink)}
 .rc .tx b small{font-size:24px}
+/* expanded: near-square detail card */
+.rc.open{height:310px;border-radius:28px}
+.rc.open::before{border-radius:22px;filter:blur(6px)}
+.rc.open .cw{left:50%;top:168px;transform:translate(-50%,-50%) scale(1)}
+.rc.open .tx{opacity:0;transform:translateX(16px)}
+.rc .ex{position:absolute;inset:0;pointer-events:none}
+.rc .ex>*{position:absolute;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.rc.open .ex>*{opacity:1;transform:none;transition-delay:.22s}
+.rc.open .ex>:nth-child(2){transition-delay:.28s}.rc.open .ex>:nth-child(n+3){transition-delay:.36s}
+.rc .ex .d{left:18px;top:14px;font:300 15px var(--af);color:var(--g4);letter-spacing:-.3px}
+.rc .ex .t{left:18px;top:36px;font:300 23px/1.2 var(--pf);letter-spacing:-1.3px;white-space:pre;color:var(--ink)}
+.rc .ex .ic{left:18px;bottom:16px;display:flex;gap:5px}
+.rc .ex .st{right:18px;bottom:13px;text-align:right;font:300 22px var(--af);color:var(--ink)}
+.rc .ex .st small{display:block;font-size:12px;color:var(--g4);letter-spacing:-.24px}
+.rc .ex .st i{font-style:normal;font-size:17px}
+.rc .ex .add{right:16px;top:14px;display:flex;align-items:center;gap:5px;padding:5px 10px 5px 6px;border-radius:14px;background:#fff;font-size:11px;color:#606060}
+.rc.adding{animation:addPulse .5s ease}
+@keyframes addPulse{40%{transform:scale(.97)}}
 .emptyList{text-align:center;color:var(--g4);font-size:14px;padding:30px 0}
 </style>
 <section class="scr" id="archive">
@@ -451,6 +469,7 @@ function bell(){const f=[523.3,587.3,659.3,784,880,1046.5][Math.floor(Math.rando
 
 /* ---------- Flow 3 · ARCHIVE: today's scent + journey ---------- */
 const recOn=k=>S.records.find(r=>r.date===k);
+let LIST=[];
 function renderArchive(){
   if(!aDate)aDate=recOn(TK)?TK:(S.records[0]||{}).date||TK;
   $('#aMon').textContent=MON[TODAY.getMonth()];
@@ -465,13 +484,22 @@ function renderArchive(){
     :`<div class="cw">${cube([],137.19)}</div><div class="frost" style="border-radius:0"></div><div class="none">${aDate===TK?'아직 오늘 태운 향이 없어요':'이 날은 향을 태우지 않았어요'}</div>`);
   const cats=['For You','Relax','Focus','Sleep'],cnt=c=>c==='For You'?S.records.length:S.records.filter(x=>catOf(x.ids)===c).length;
   $('#tabs').innerHTML=cats.map(c=>`<button class="${c===aTab?'on':''}" data-c="${c}">${c}<sup>${cnt(c)}</sup></button>`).join('');
-  const list=S.records.filter(x=>aTab==='For You'||catOf(x.ids)===aTab);
-  $('#list').innerHTML=list.length?list.map(x=>`<button class="rc${x.date===aDate?' cur':''}" data-k="${x.date}"><div class="cw">${cube(x.ids,83.18)}</div><div class="fr"></div><div class="tx"><p>${music(x.ids)[0]}</p><b>${x.min} <small>min</small></b></div></button>`).join('')
+  const list=S.records.filter(x=>aTab==='For You'||catOf(x.ids)===aTab).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);LIST=list;
+  $('#list').innerHTML=list.length?list.map((x,i)=>{const d=new Date(x.date+'T00:00'),m=music(x.ids)[0];
+    return `<button class="rc" data-i="${i}" aria-expanded="false" aria-label="${m.replace('\n',' ')} 기록 펼치기"><div class="cw">${cube(x.ids,137.19)}</div><div class="fr"></div>
+      <div class="tx"><p>${m}</p><b>${x.min} <small>min</small></b></div>
+      <div class="ex"><span class="d">${MON[d.getMonth()]} , ${d.getDate()}</span><span class="t">${m}</span>
+        <span class="add"><svg width="15" height="15" viewBox="0 0 19 19"><circle cx="9.5" cy="9.5" r="9.5"/><path d="M9.75 5v9.5M5 9.75h9.5" stroke="#F7F7F7" stroke-width=".9" stroke-linecap="round"/></svg>한 번 더 누르면 향로에 담겨요</span>
+        <span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
     :'<div class="emptyList">아직 이 무드의 기록이 없어요</div>';
 }
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
-$('#list').onclick=e=>{const b=e.target.closest('.rc');if(b){aDate=b.dataset.k;renderArchive();$('#aScroll').scrollTo({top:0,behavior:'smooth'})}};
+$('#list').onclick=e=>{const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
+  if(b.classList.contains('open')){b.classList.add('adding');setTimeout(()=>loadBlend([...r.ids],music(r.ids)[0].replace('\n',' ')),260);return}
+  document.querySelectorAll('#list .rc.open').forEach(o=>{o.classList.remove('open');o.setAttribute('aria-expanded','false')});
+  b.classList.add('open');b.setAttribute('aria-expanded','true');
+  setTimeout(()=>{const sc=$('#aScroll'),br=b.getBoundingClientRect(),sr=sc.getBoundingClientRect(),k=sr.height/sc.clientHeight,over=br.bottom-(sr.bottom-130*k);if(over>0)sc.scrollBy({top:over/k,behavior:'smooth'})},420)};
 /* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
    the report's header writes itself in, and ARCHIVE behind melts into a blur */
 {const zone=$('#pullZone'),rp=$('#report'),ar=$('#archive'),app=$('#app');
