@@ -178,8 +178,8 @@ body.mob{background:#fff;display:block}
 #pullZone.hint .grab i{animation:nudgeDown 1.6s ease-in-out 2}
 @keyframes nudgeDown{50%{transform:translateY(4px);background:#bdbdbd}}
 #hero{margin-top:10px!important}
-#report.pulling{display:flex!important;z-index:15;animation:none!important;box-shadow:0 18px 40px rgba(0,0,0,.08)}
-#archive.behind{display:flex!important;transform-origin:50% 100%}
+#report.pulling{display:flex!important;z-index:15;animation:none!important}
+#archive.behind{display:flex!important;transform-origin:50% 0}
 #strip::-webkit-scrollbar{display:none}
 .chip{width:43px;height:43px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c7);font:300 15px var(--af);color:var(--g4);scroll-snap-align:center;position:relative}
 .chip{transition:transform .2s}
@@ -466,29 +466,41 @@ function renderArchive(){
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
 $('#list').onclick=e=>{const b=e.target.closest('.rc');if(b){aDate=b.dataset.k;renderArchive();$('#aScroll').scrollTo({top:0,behavior:'smooth'})}};
-/* Flow 4 gesture: pull the date strip down → the month report comes down from the top and follows the finger */
-{const zone=$('#pullZone'),rp=$('#report'),ar=$('#archive');let y0=null,x0=0,dy=0,lock=null,t0=0,dragging=false;
-  const H=()=>$('#app').clientHeight;
-  const shade=(y)=>{const h=H(),r=Math.max(0,h-y);rp.style.clipPath=`inset(0 0 ${r.toFixed(1)}px 0 round 0 0 ${r>2?26:0}px ${r>2?26:0}px)`;rp.style.transform=`translateY(${(-r*.12).toFixed(1)}px)`};
-  const paint=(y)=>{const h=H(),p=Math.min(1,y/h);shade(y);ar.style.transform=`scale(${(1-p*.05).toFixed(4)})`;ar.style.opacity=(1-p*.35).toFixed(3)};
-  const begin=()=>{renderReport();rp.querySelector('.scroll').scrollTop=0;rp.classList.add('pulling');rp.style.transition=ar.style.transition='none';dragging=true;paint(0)};
-  const clean=()=>{rp.classList.remove('pulling');ar.classList.remove('behind');['transform','transition','opacity','clipPath'].forEach(k=>{rp.style[k]='';ar.style[k]=''});dragging=false};
-  const settle=(open)=>{const h=H(),ease='cubic-bezier(.22,.8,.25,1)';rp.style.transition=`transform .5s ${ease},clip-path .5s ${ease}`;ar.style.transition=`transform .5s ${ease},opacity .5s`;
-    requestAnimationFrame(()=>{if(open){shade(h);ar.style.transform='scale(.95)';ar.style.opacity='.65'}else paint(0)});
-    setTimeout(()=>{clean();if(open){rp.style.animation='none';go('report');requestAnimationFrame(()=>rp.style.animation='')}},510)};
+/* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
+   the report's header writes itself in, and ARCHIVE behind melts into a blur */
+{const zone=$('#pullZone'),rp=$('#report'),ar=$('#archive'),app=$('#app');
+  let y0=null,x0=0,dy=0,lock=null,t0=0,P=0,cells=[],raf=0;
+  const H=()=>app.clientHeight,clamp=v=>Math.max(0,Math.min(1,v)),ease=t=>1-Math.pow(1-t,3);
+  const parts=()=>({head:[...rp.querySelectorAll('.tn,.hd')],wd:rp.querySelector('#cal .wd'),lead:[...rp.querySelectorAll('#cal .lead')],rest:[...rp.querySelectorAll('#most,#recW')]});
+  function setup(){renderArchive();ar.classList.add('behind');renderReport();rp.classList.add('pulling');rp.querySelector('.scroll').scrollTop=0;
+    const k=app.getBoundingClientRect().width/393,strip={};document.querySelectorAll('#strip .chip').forEach(c=>strip[c.dataset.k]=c.getBoundingClientRect());
+    const days=[...rp.querySelectorAll('#cal .gr>[data-k]')],sel=strip[aDate]||strip[TK];
+    cells=days.map(el=>{const f=el.getBoundingClientRect(),st=strip[el.dataset.k]||sel;return{el,dx:(st.left-f.left)/k,dy:(st.top-f.top)/k}});
+    $('#strip').style.visibility='hidden'}
+  function paint(p){P=p;const e=ease(p),q=parts();
+    ar.style.filter=`blur(${(p*22).toFixed(1)}px)`;ar.style.opacity=(1-p*.55).toFixed(3);ar.style.transform=`scale(${(1-p*.04).toFixed(4)})`;
+    rp.style.background=`rgba(255,255,255,${(Math.min(1,p*1.15)*.92).toFixed(3)})`;
+    cells.forEach(({el,dx,dy},i)=>{const r=Math.floor(i/7),t=ease(clamp((p-r*.035)/(1-r*.035)));el.style.transform=`translate(${(dx*(1-t)).toFixed(1)}px,${(dy*(1-t)).toFixed(1)}px)`});
+    const h=ease(clamp((p-.25)/.75));q.head.forEach(n=>{n.style.opacity=h.toFixed(3);n.style.transform=`translateY(${(-18*(1-h)).toFixed(1)}px)`});
+    [q.wd,...q.lead].forEach(n=>n&&(n.style.opacity=clamp((p-.3)/.7).toFixed(3)));
+    q.rest.forEach(n=>{const r=clamp((p-.55)/.45);n.style.opacity=r.toFixed(3);n.style.transform=`translateY(${(24*(1-r)).toFixed(1)}px)`})}
+  function clean(){const q=parts();[...q.head,q.wd,...q.lead,...q.rest,...cells.map(c=>c.el)].forEach(n=>n&&(n.style.opacity=n.style.transform=''));
+    rp.classList.remove('pulling');ar.classList.remove('behind');['background','transform'].forEach(k=>rp.style[k]='');['filter','opacity','transform'].forEach(k=>ar.style[k]='');
+    $('#strip').style.visibility='';cells=[]}
+  function tween(to,ms,done){cancelAnimationFrame(raf);const from=P,t1=performance.now();
+    const step=n=>{const t=Math.min(1,(n-t1)/ms);paint(from+(to-from)*t);if(t<1)raf=requestAnimationFrame(step);else done&&done()};raf=requestAnimationFrame(step)}
+  const open=()=>tween(1,Math.max(220,520*(1-P)),()=>{clean();rp.style.animation='none';go('report');requestAnimationFrame(()=>rp.style.animation='')});
+  const back=()=>tween(0,Math.max(200,420*P),()=>{clean();if(view!=='archive'){ar.style.animation='none';go('archive');requestAnimationFrame(()=>ar.style.animation='')}});
   zone.addEventListener('pointerdown',e=>{if(view!=='archive'||$('#aScroll').scrollTop>4)return;y0=e.clientY;x0=e.clientX;dy=0;lock=null;t0=performance.now()});
   addEventListener('pointermove',e=>{if(y0===null)return;const ddy=e.clientY-y0,ddx=e.clientX-x0;
-    if(!lock){if(Math.abs(ddy)<6&&Math.abs(ddx)<6)return;lock=Math.abs(ddy)>Math.abs(ddx)&&ddy>0?'v':'h';if(lock==='v')begin();else{y0=null;return}}
-    const k=$('#app').getBoundingClientRect().height/H();dy=Math.max(0,ddy/k);paint(dy)},{passive:true});
-  const end=()=>{if(y0===null)return;y0=null;if(lock!=='v')return;const v=dy/Math.max(1,performance.now()-t0);settle(dy>H()*.2||(v>.6&&dy>50))};
+    if(!lock){if(Math.abs(ddy)<6&&Math.abs(ddx)<6)return;lock=Math.abs(ddy)>Math.abs(ddx)&&ddy>0?'v':'h';if(lock==='v'){P=0;setup();paint(0)}else{y0=null;return}}
+    const k=app.getBoundingClientRect().height/H();dy=Math.max(0,ddy/k);paint(clamp(dy/(H()*.42)))},{passive:true});
+  const end=()=>{if(y0===null)return;y0=null;if(lock!=='v')return;const v=dy/Math.max(1,performance.now()-t0);(P>.35||(v>.6&&dy>50))?open():back()};
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
-  zone.addEventListener('click',e=>{if(lock==='v'){e.stopPropagation();e.preventDefault()}},true);
-  // slide the report back up when leaving it with the back arrow
-  rp.querySelector('.tn [data-go="archive"]').addEventListener('click',e=>{e.stopPropagation();const h=H();ar.classList.add('behind');ar.style.transform='scale(.95)';ar.style.opacity='.65';
-    rp.classList.add('pulling');shade(h);rp.style.transition=`transform .45s cubic-bezier(.5,0,.75,0),clip-path .45s cubic-bezier(.5,0,.75,0)`;ar.style.transition='transform .45s,opacity .45s';
-    requestAnimationFrame(()=>{shade(0);ar.style.transform='scale(1)';ar.style.opacity='1'});
-    setTimeout(()=>{clean();ar.style.animation='none';go('archive');requestAnimationFrame(()=>ar.style.animation='')},460)},true);
-  // first visit to ARCHIVE: the grab bar nudges once to hint at the pull
+  zone.addEventListener('click',e=>{if(lock==='v'){e.stopPropagation();e.preventDefault();lock=null}},true);
+  // ← on the report: the calendar folds back into the date circles
+  rp.querySelector('.tn [data-go="archive"]').addEventListener('click',e=>{e.stopPropagation();setup();paint(1);
+    rp.querySelector('.scroll').scrollTop=0;requestAnimationFrame(back)},true);
   let hinted=false;const oldGo=go;go=v=>{oldGo(v);if(v==='archive'&&!hinted){hinted=true;zone.classList.add('hint')}};}
 
 /* ---------- Flow 4 · REPORT: calendar, most used, recommendations ---------- */
@@ -501,7 +513,7 @@ function renderReport(){const y=TODAY.getFullYear(),mo=TODAY.getMonth(),first=ne
   for(let d=1;d<=last;d++){const k=dkey(new Date(y,mo,d)),r=recOn(k);
     if(k===TK)g+=`<button class="today${r?' rec':''}" data-k="${k}">${d}</button>`;
     else if(r){const c=BY[r.ids[0]].c,[R,G,B]=rgb(c);g+=`<button class="rec" data-k="${k}" style="background:rgba(${R},${G},${B},.7);color:${lum(c)<.55?'#fff':'#838383'}" aria-label="${d}일 기록 보기">${d}</button>`}
-    else g+=`<span class="${d<TODAY.getDate()?'past':''}">${d}</span>`}
+    else g+=`<span class="${d<TODAY.getDate()?'past':''}" data-k="${k}">${d}</span>`}
   $('#cal').innerHTML=g+'</div>';
   const c={};let tot=0;S.records.forEach(r=>r.ids.forEach(id=>{c[id]=(c[id]||0)+1;tot++}));
   const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,6);
