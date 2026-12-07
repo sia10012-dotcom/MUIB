@@ -446,7 +446,7 @@ function setBtn(run){$('#sBtn').innerHTML=run?'<svg width="30" height="30" viewB
   :'<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15"/><path d="M19.5 14.134c.667.385.667 1.347 0 1.732l-6 3.464A1 1 0 0 1 12 18.464v-6.928a1 1 0 0 1 1.5-.866l6 3.464Z" fill="#fff"/></svg>'}
 function renderScent(){sw();setFF();const ids=session?session.ids:S.sel,m=music(ids.length?ids:['agarwood']);
   $('#sCube').innerHTML=cube(ids,159.09);$('#sIcons').innerHTML=ids.map(id=>icon(id,22,true)).join('');
-  $('#mT').textContent=ids.length?m[0].replace('\n',' '):'—';$('#mS').textContent=ids.length?m[1]:'';
+  $('#mT').textContent=ids.length?m[0].replace('\n',' '):'';$('#mS').textContent=ids.length?m[1]:'';
   $('#mLb').textContent='Music'+(S.sound?'':' · muted');
   $('#sEmpty').textContent=ids.length?'':'HOME에서 향체를 골라 향로를 채워주세요';
   
