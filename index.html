@@ -196,6 +196,9 @@ body.mob{background:#fff;display:block}
 #hero .ic{position:absolute;left:16px;bottom:12px;display:flex;gap:5px;z-index:2}
 #hero .st{position:absolute;right:16px;bottom:13px;text-align:right;z-index:2}
 #hero .st small{display:block;font-size:14px;color:var(--g4);letter-spacing:-.28px}
+#hero .eq{position:absolute;right:16px;top:17px;z-index:2;display:flex;gap:2px;align-items:flex-end;height:12px}
+#hero .eq i{width:2px;height:4px;border-radius:1px;background:#a4a4a4;animation:eq .9s ease-in-out infinite}#hero .eq i:nth-child(2){animation-delay:-.3s}#hero .eq i:nth-child(3){animation-delay:-.6s}
+#hero.quiet .eq i{animation:none}
 #hero .none{position:absolute;inset:auto 0 30px;text-align:center;font-size:13px;color:var(--g4);z-index:2}
 #archive h3,#report h3{margin:0;font:300 24px/1.2 var(--af);letter-spacing:-.48px;color:#000}
 #tabs{display:flex;gap:46px;padding:20px 16px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:#fff;z-index:3}
@@ -537,7 +540,8 @@ function audio(on){try{if(on)previewing=false;
 /* ---------- Flow 3 · ARCHIVE: today's scent + journey ---------- */
 const recOn=k=>S.records.find(r=>r.date===k);
 let LIST=[];
-function renderArchive(){preview(null);
+const heroPlay=()=>{const r=view==='archive'&&recOn(aDate);$('#hero').classList.toggle('quiet',!r||!S.sound||!!session);preview(r?[...r.ids]:null)};
+function renderArchive(){
   if(!aDate)aDate=recOn(TK)?TK:(S.records[0]||{}).date||TK;
   $('#aMon').textContent=MON[TODAY.getMonth()];
   const last=new Date(TODAY.getFullYear(),TODAY.getMonth()+1,0).getDate();let h='';
@@ -547,7 +551,7 @@ function renderArchive(){preview(null);
   $('#strip').innerHTML=h;const on=$('#strip .on');if(on)$('#strip').scrollLeft=on.offsetLeft-$('#strip').clientWidth/2+21;
   const r=recOn(aDate),dd=new Date(aDate+'T00:00');
   $('#hero').innerHTML=`<span class="d af">${MON[dd.getMonth()]} , ${dd.getDate()}</span>`+(r?
-    `<div class="t">${music(r.ids)[0]}</div><div class="cw">${cube(r.ids,137.19)}</div><div class="frost" style="border-radius:0"></div><div class="ic">${r.ids.map(id=>icon(id,20)).join('')}</div><div class="st af"><small>SCENT TIME</small><span style="font-size:24px">${r.min}</span> <span style="font-size:18px">min</span></div>`
+    `<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><div class="t">${music(r.ids)[0]}</div><div class="cw">${cube(r.ids,137.19)}</div><div class="frost" style="border-radius:0"></div><div class="ic">${r.ids.map(id=>icon(id,20)).join('')}</div><div class="st af"><small>SCENT TIME</small><span style="font-size:24px">${r.min}</span> <span style="font-size:18px">min</span></div>`
     :`<div class="cw">${cube([],137.19)}</div><div class="frost" style="border-radius:0"></div><div class="none">${aDate===TK?'아직 오늘 태운 향이 없어요':'이 날은 향을 태우지 않았어요'}</div>`);
   const cats=['For You','Relax','Focus','Sleep'],cnt=c=>c==='For You'?S.records.length:S.records.filter(x=>catOf(x.ids)===c).length;
   $('#tabs').innerHTML=cats.map(c=>`<button class="${c===aTab?'on':''}" data-c="${c}">${c}<sup>${cnt(c)}</sup></button>`).join('');
@@ -559,14 +563,15 @@ function renderArchive(){preview(null);
         <span class="add" role="button" aria-label="이 블렌드를 향로에 담기"><svg width="26" height="26" viewBox="0 0 19 19"><circle cx="9.5" cy="9.5" r="9.5"/><path d="M9.75 5v9.5M5 9.75h9.5" stroke="#F7F7F7" stroke-width=".8" stroke-linecap="round"/></svg></span>
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="ic">${x.ids.map(id=>icon(id,20)).join('')}</span><span class="st"><small>SCENT TIME</small>${x.min} <i>min</i></span></div></button>`}).join('')
     :'<div class="emptyList">아직 이 무드의 기록이 없어요</div>';
+  heroPlay();
 }
 $('#strip').onclick=e=>{const b=e.target.closest('.chip');if(b){aDate=b.dataset.k;renderArchive();const h=$('#hero');h.style.animation='none';void h.offsetWidth;h.style.animation='fade .4s ease'}};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){aTab=b.dataset.c;renderArchive()}};
 $('#list').onclick=e=>{const b=e.target.closest('.rc');if(!b)return;const r=LIST[+b.dataset.i];if(!r)return;
   if(b.classList.contains('open')){if(e.target.closest('.add')){preview(null);b.classList.add('adding');setTimeout(()=>loadBlend([...r.ids],music(r.ids)[0].replace('\n',' ')),260)}
-    else{b.classList.remove('open');b.setAttribute('aria-expanded','false');preview(null)}return}
+    else{b.classList.remove('open');b.setAttribute('aria-expanded','false');heroPlay()}return}
   document.querySelectorAll('#list .rc.open').forEach(o=>{o.classList.remove('open');o.setAttribute('aria-expanded','false')});
-  b.classList.add('open');b.setAttribute('aria-expanded','true');preview([...r.ids]);
+  b.classList.add('open');b.setAttribute('aria-expanded','true');preview([...r.ids]);$('#hero').classList.add('quiet');
   setTimeout(()=>{const sc=$('#aScroll'),br=b.getBoundingClientRect(),sr=sc.getBoundingClientRect(),k=sr.height/sc.clientHeight,over=br.bottom-(sr.bottom-130*k);if(over>0)sc.scrollBy({top:over/k,behavior:'smooth'})},420)};
 /* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
    the report's header writes itself in, and ARCHIVE behind melts into a blur */
