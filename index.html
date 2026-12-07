@@ -107,8 +107,8 @@ body.mob{background:#fff;display:block}
 #rail button.sel::after{opacity:1}
 #rail button.off{opacity:.25}
 #home .hint{text-align:center;font-size:12px;color:var(--g4);height:16px;margin-top:2px}
-#home .mus{display:flex;align-items:center;gap:7px;margin:6px auto 0;height:28px;padding:0 12px 0 10px;border-radius:14px;background:var(--c7);font-size:12px;color:#606060;white-space:nowrap;opacity:0;transform:translateY(4px);pointer-events:none;transition:opacity .3s,transform .3s}
-#home .mus.on{opacity:1;transform:none;pointer-events:auto}
+#home .mus{position:absolute;left:50%;top:44px;z-index:3;display:flex;align-items:center;gap:7px;height:28px;padding:0 12px 0 10px;border-radius:14px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.05);font-size:12px;color:#606060;white-space:nowrap;opacity:0;transform:translate(-50%,4px);pointer-events:none;transition:opacity .3s,transform .3s}
+#home .mus.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #home .mus b{font-weight:400;color:var(--ink)}
 #home .mus small{font-size:11px;color:var(--g4)}
 #home .mus .eqm{display:flex;gap:2px;align-items:flex-end;height:11px}
@@ -116,7 +116,7 @@ body.mob{background:#fff;display:block}
 #home .mus.pl .eqm i{animation:eq .9s ease-in-out infinite;background:var(--ink)}#home .mus.pl .eqm i:nth-child(2){animation-delay:-.3s}#home .mus.pl .eqm i:nth-child(3){animation-delay:-.6s}
 #home .mus.swap b{animation:swapIn .45s ease}
 @keyframes swapIn{from{opacity:0;transform:translateY(5px)}}
-#home .min{margin-top:4px!important}
+
 #hBump{position:absolute;margin-left:118px;margin-bottom:6px;font:300 13px var(--af);color:var(--g4);opacity:0}
 #hBump.on{animation:bump 1.4s ease}
 @keyframes bump{15%{opacity:1;transform:translateY(-4px)}70%{opacity:1}to{opacity:0;transform:translateY(-10px)}}
@@ -124,11 +124,10 @@ body.mob{background:#fff;display:block}
 </style>
 <section class="scr" id="home">
   <div class="tn"><span id="logo"></span><button class="ib" id="menuBtn" aria-label="메뉴"><svg width="19" height="13" viewBox="0 0 19 13"><path d="M.5.5h18M.5 6.5h18M.5 12.5h18" stroke="#333A3A" stroke-linecap="round"/></svg></button></div>
-  <div class="card"><button class="rst" id="hReset" aria-label="고른 향체 비우기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#a4a4a4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2A6 6 0 1 1 3 10.5"/><path d="M3 3.2v4h4"/></svg><span>비우기</span></button><span class="date af" id="hDate"></span><div class="cw" id="hCube"></div><div class="frost"></div><div class="ind" id="hInd"></div></div>
+  <div class="card"><button class="rst" id="hReset" aria-label="고른 향체 비우기"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#a4a4a4" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 7.2A6 6 0 1 1 3 10.5"/><path d="M3 3.2v4h4"/></svg><span>비우기</span></button><span class="date af" id="hDate"></span><button class="mus" id="hMus" aria-label="이 조합의 음악 미리듣기"></button><div class="cw" id="hCube"></div><div class="frost"></div><div class="ind" id="hInd"></div></div>
   <div class="q"><h1>What scent<br>do you need today?</h1><button class="play" id="hPlay" aria-label="향 태우기 시작"></button></div>
   <div id="rail" role="list"></div>
   <div class="hint" id="hHint">향체를 좌우로 밀고, 탭해서 향로에 담아보세요 (최대 4개)</div>
-  <button class="mus" id="hMus" aria-label="이 조합의 음악 미리듣기"></button>
   <div class="min af"><span style="font-size:24px;letter-spacing:-.48px" id="hMin">00</span><span style="font-size:20px;letter-spacing:-.4px;line-height:1.6">min</span><span id="hBump"></span></div>
 </section>
 
