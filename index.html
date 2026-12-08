@@ -191,7 +191,8 @@ body.mob{background:#fff;display:block}
 @keyframes nudgeDown{50%{transform:translateY(4px);background:#bdbdbd}}
 #hero{margin-top:14px!important}
 #report.pulling{display:flex!important;z-index:15;animation:none!important}
-#archive.behind{display:flex!important;transform-origin:50% 0}
+#archive.behind{display:flex!important;transform-origin:50% 0;will-change:transform,opacity;filter:blur(0);transition:filter .28s ease}
+#archive.behind.veil{filter:blur(14px)}
 #strip::-webkit-scrollbar{display:none}
 .chip{width:43px;height:43px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c7);font:300 15px var(--af);color:var(--g4);scroll-snap-align:center;position:relative}
 .chip{transition:transform .2s}
@@ -661,49 +662,55 @@ $('#list').onclick=e=>{if(e.target.closest('.rc.open .eq')){toggleSound();return
   cardGuard=performance.now()+1100;setTimeout(()=>{cardBase=$('#aScroll').scrollTop},1150);
   setTimeout(()=>{const sc=$('#aScroll'),br=b.getBoundingClientRect(),sr=sc.getBoundingClientRect(),k=sr.height/sc.clientHeight,over=br.bottom-(sr.bottom-130*k);if(over>0)sc.scrollBy({top:over/k,behavior:'smooth'})},420)};
 /* Flow 4 gesture: pull the date circles down → they stretch out into the month calendar,
-   the report's header writes itself in, and ARCHIVE behind melts into a blur */
+   the report's header writes itself in, and ARCHIVE behind melts into a blur.
+   Tuned for phones: no re-render at touch-down, one paint per frame, blur done as a single CSS transition,
+   and a light swipe (short or quick) is enough to finish the move. */
 {const zone=$('#pullZone'),rp=$('#report'),ar=$('#archive'),app=$('#app');
-  let y0=null,x0=0,dy=0,lock=null,t0=0,P=0,cells=[],raf=0;
-  const H=()=>app.clientHeight,clamp=v=>Math.max(0,Math.min(1,v)),ease=t=>1-Math.pow(1-t,3);
+  let y0=null,x0=0,dy=0,lock=null,t0=0,P=0,cells=[],raf=0,q=null,frame=0,want=0,repKey='',lastY=0,lastT=0,vel=0;
+  const H=()=>app.clientHeight,clamp=v=>Math.max(0,Math.min(1,v)),ease=t=>1-Math.pow(1-t,3),DIST=()=>H()*.3;
   const parts=()=>({head:[...rp.querySelectorAll('.tn,.hd,.rgrab')],wd:rp.querySelector('#cal .wd'),lead:[...rp.querySelectorAll('#cal .lead')],rest:[...rp.querySelectorAll('#most,#recW')]});
-  function setup(){renderArchive();ar.classList.add('behind');renderReport();rp.classList.add('pulling');rp.querySelector('.scroll').scrollTop=0;
+  function setup(){if(!$('#strip').children.length)renderArchive();ar.classList.add('behind');
+    const key=S.records.length+'|'+(S.records[0]||{}).date+'|'+aDate;if(key!==repKey||!rp.querySelector('#cal .gr')){renderReport();repKey=key}
+    rp.classList.add('pulling');rp.querySelector('.scroll').scrollTop=0;q=parts();
     const k=app.getBoundingClientRect().width/393,strip={};document.querySelectorAll('#strip .chip').forEach(c=>strip[c.dataset.k]=c.getBoundingClientRect());
     const days=[...rp.querySelectorAll('#cal .gr>[data-k]')],sel=strip[aDate]||strip[TK];
-    cells=days.map(el=>{const f=el.getBoundingClientRect(),st=strip[el.dataset.k]||sel;return{el,dx:(st.left-f.left)/k,dy:(st.top-f.top)/k}});
+    cells=days.map(el=>{const f=el.getBoundingClientRect(),st=strip[el.dataset.k]||sel;el.style.willChange='transform';return{el,dx:(st.left-f.left)/k,dy:(st.top-f.top)/k}});
     $('#strip').style.visibility='hidden'}
-  function paint(p){P=p;const e=ease(p),q=parts();
-    ar.style.filter=`blur(${(p*22).toFixed(1)}px)`;ar.style.opacity=(1-p*.55).toFixed(3);ar.style.transform=`scale(${(1-p*.04).toFixed(4)})`;
+  function paint(p){P=p;if(!q)return;
+    ar.classList.toggle('veil',p>.04);ar.style.opacity=(1-p*.6).toFixed(3);ar.style.transform=`scale(${(1-p*.04).toFixed(4)})`;
     rp.style.background=`rgba(255,255,255,${(Math.min(1,p*1.15)*.92).toFixed(3)})`;
-    cells.forEach(({el,dx,dy},i)=>{const r=Math.floor(i/7),t=ease(clamp((p-r*.035)/(1-r*.035)));el.style.transform=`translate(${(dx*(1-t)).toFixed(1)}px,${(dy*(1-t)).toFixed(1)}px)`});
+    for(let i=0;i<cells.length;i++){const {el,dx,dy}=cells[i],r=Math.floor(i/7),t=ease(clamp((p-r*.035)/(1-r*.035)));el.style.transform=`translate3d(${(dx*(1-t)).toFixed(1)}px,${(dy*(1-t)).toFixed(1)}px,0)`}
     const h=ease(clamp((p-.25)/.75));q.head.forEach(n=>{n.style.opacity=h.toFixed(3);n.style.transform=`translateY(${(-18*(1-h)).toFixed(1)}px)`});
-    [q.wd,...q.lead].forEach(n=>n&&(n.style.opacity=clamp((p-.3)/.7).toFixed(3)));
+    const w=clamp((p-.3)/.7).toFixed(3);[q.wd,...q.lead].forEach(n=>n&&(n.style.opacity=w));
     q.rest.forEach(n=>{const r=clamp((p-.55)/.45);n.style.opacity=r.toFixed(3);n.style.transform=`translateY(${(24*(1-r)).toFixed(1)}px)`})}
-  function clean(){const q=parts();[...q.head,q.wd,...q.lead,...q.rest,...cells.map(c=>c.el)].forEach(n=>n&&(n.style.opacity=n.style.transform=''));
-    rp.classList.remove('pulling');ar.classList.remove('behind');['background','transform'].forEach(k=>rp.style[k]='');['filter','opacity','transform'].forEach(k=>ar.style[k]='');
-    $('#strip').style.visibility='';cells=[]}
-  function tween(to,ms,done){cancelAnimationFrame(raf);const from=P,t1=performance.now();
-    const step=n=>{const t=Math.min(1,(n-t1)/ms);paint(from+(to-from)*t);if(t<1)raf=requestAnimationFrame(step);else done&&done()};raf=requestAnimationFrame(step)}
-  const open=()=>tween(1,Math.max(220,520*(1-P)),()=>{clean();rp.style.animation='none';go('report');requestAnimationFrame(()=>rp.style.animation='')});
-  const back=()=>tween(0,Math.max(200,420*P),()=>{clean();if(view!=='archive'){ar.style.animation='none';go('archive');requestAnimationFrame(()=>ar.style.animation='')}});
-  zone.addEventListener('pointerdown',e=>{if(view!=='archive'||$('#aScroll').scrollTop>4)return;if(e.pointerType==='mouse')e.preventDefault();y0=e.clientY;x0=e.clientX;dy=0;lock=null;t0=performance.now()});
+  const schedule=p=>{want=p;if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint(want)})};
+  function clean(){q=q||parts();[...q.head,q.wd,...q.lead,...q.rest,...cells.map(c=>c.el)].forEach(n=>n&&(n.style.opacity=n.style.transform=n.style.willChange=''));
+    rp.classList.remove('pulling');ar.classList.remove('behind','veil');['background','transform'].forEach(k=>rp.style[k]='');['opacity','transform'].forEach(k=>ar.style[k]='');
+    $('#strip').style.visibility='';cells=[];q=null}
+  function tween(to,ms,done){cancelAnimationFrame(raf);cancelAnimationFrame(frame);frame=0;const from=P,t1=performance.now();
+    const step=n=>{const t=Math.min(1,(n-t1)/ms);paint(from+(to-from)*ease(t));if(t<1)raf=requestAnimationFrame(step);else done&&done()};raf=requestAnimationFrame(step)}
+  const open=()=>tween(1,160+260*(1-P),()=>{clean();rp.style.animation='none';go('report');requestAnimationFrame(()=>rp.style.animation='')});
+  const back=()=>tween(0,160+240*P,()=>{clean();if(view!=='archive'){ar.style.animation='none';go('archive');requestAnimationFrame(()=>ar.style.animation='')}});
+  const track=y=>{const n=performance.now(),dt=Math.max(1,n-lastT);vel=vel*.4+((y-lastY)/dt)*.6;lastY=y;lastT=n};
+  zone.addEventListener('pointerdown',e=>{if(view!=='archive'||$('#aScroll').scrollTop>4)return;if(e.pointerType==='mouse')e.preventDefault();y0=e.clientY;x0=e.clientX;dy=0;lock=null;t0=lastT=performance.now();lastY=e.clientY;vel=0});
   addEventListener('pointermove',e=>{if(y0===null)return;const ddy=e.clientY-y0,ddx=e.clientX-x0;
-    if(!lock){if(Math.abs(ddy)<6&&Math.abs(ddx)<6)return;lock=Math.abs(ddy)>Math.abs(ddx)&&ddy>0?'v':'h';if(lock==='v'){P=0;setup();paint(0)}else{y0=null;return}}
-    const k=app.getBoundingClientRect().height/H();dy=Math.max(0,ddy/k);paint(clamp(dy/(H()*.42)))},{passive:true});
-  const end=()=>{if(y0===null)return;y0=null;if(lock!=='v')return;const v=dy/Math.max(1,performance.now()-t0);(P>.35||(v>.6&&dy>50))?open():back()};
+    if(!lock){if(Math.abs(ddy)<4&&Math.abs(ddx)<4)return;lock=Math.abs(ddy)>Math.abs(ddx)&&ddy>0?'v':'h';if(lock==='v'){P=0;setup();paint(0)}else{y0=null;return}}
+    track(e.clientY);const k=app.getBoundingClientRect().height/H();dy=Math.max(0,ddy/k);schedule(clamp(dy/DIST()))},{passive:true});
+  const end=()=>{if(y0===null)return;y0=null;if(lock!=='v')return;(P>.12||(vel>.2&&dy>12))&&vel>-.15?open():back()};
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
   zone.addEventListener('click',e=>{if(lock==='v'){e.stopPropagation();e.preventDefault();lock=null}},true);
-  // on the report: swipe UP on the header / calendar → the calendar folds back into the date circles
-  {let u0=null,ux=0,ulk=null,ud=0,ut=0,sc0=0;const sc=rp.querySelector('.scroll'),zoneR=()=>[...rp.querySelectorAll('.tn,.hd,#cal,.rgrab')];
+  // on the report: swipe UP on the header / calendar / grab bar → the calendar folds back into the date circles
+  {let u0=null,ux=0,ulk=null,ud=0,sc0=0;const sc=rp.querySelector('.scroll'),zoneR=()=>[...rp.querySelectorAll('.tn,.hd,#cal,.rgrab')];
     zoneR().forEach(z=>z.style.touchAction='pan-x');
-    rp.addEventListener('pointerdown',e=>{if(view!=='report'||!zoneR().some(z=>z.contains(e.target)))return;if(e.pointerType==='mouse')e.preventDefault();u0=e.clientY;ux=e.clientX;ulk=null;ud=0;ut=performance.now();sc0=sc.scrollTop});
+    rp.addEventListener('pointerdown',e=>{if(view!=='report'||!zoneR().some(z=>z.contains(e.target)))return;if(e.pointerType==='mouse')e.preventDefault();u0=e.clientY;ux=e.clientX;ulk=null;ud=0;sc0=sc.scrollTop;lastT=performance.now();lastY=e.clientY;vel=0});
     addEventListener('pointermove',e=>{if(u0===null)return;const d=e.clientY-u0,dx=e.clientX-ux;
-      if(!ulk){if(Math.abs(d)<6&&Math.abs(dx)<6)return;ulk=Math.abs(d)>Math.abs(dx)?'v':'h';if(ulk==='h'){u0=null;return}
+      if(!ulk){if(Math.abs(d)<4&&Math.abs(dx)<4)return;ulk=Math.abs(d)>Math.abs(dx)?'v':'h';if(ulk==='h'){u0=null;return}
         if(d<0&&sc0<=4){ulk='close';setup();paint(1)}else ulk='scroll'}
       const k=app.getBoundingClientRect().height/H();
       if(ulk==='scroll'){sc.scrollTop=sc0-d/k;return}
-      ud=Math.max(0,-d/k);paint(clamp(1-ud/(H()*.42)))},{passive:true});
-    const uend=()=>{if(u0===null)return;u0=null;if(ulk!=='close')return;const v=ud/Math.max(1,performance.now()-ut);
-      (P<.65||(v>.6&&ud>50))?back():tween(1,Math.max(200,420*(1-P)),clean)};
+      track(e.clientY);ud=Math.max(0,-d/k);schedule(clamp(1-ud/DIST()))},{passive:true});
+    const uend=()=>{if(u0===null)return;u0=null;if(ulk!=='close')return;
+      (P<.88||(vel<-.2&&ud>12))&&vel<.15?back():tween(1,160+240*(1-P),clean)};
     addEventListener('pointerup',uend);addEventListener('pointercancel',uend);}
   // ← on the report: the same fold, played automatically
   rp.querySelector('.tn [data-go="archive"]').addEventListener('click',e=>{e.stopPropagation();setup();paint(1);
