@@ -811,6 +811,22 @@ document.addEventListener('keydown',e=>{if(view!=='home'||!['ArrowLeft','ArrowRi
       if(target){const t=el(target);t.style.animation='none';go(target);requestAnimationFrame(()=>t.style.animation='')}},350)};
   addEventListener('pointerup',end);addEventListener('pointercancel',end);}
 go('home');requestAnimationFrame(centerRail);
+/* exhibition mode: after 10 s without any touch on HOME, ARCHIVE or the report, the app quietly returns to the
+   very first HOME screen so the next visitor starts fresh. Never during Scent time or while a scent is burning. */
+{const IDLE=10000;let last=performance.now(),dirty=false;
+  const touch=()=>{last=performance.now();dirty=true};
+  ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(t=>addEventListener(t,touch,{passive:true,capture:true}));
+  addEventListener('scroll',touch,{passive:true,capture:true});
+  function resetAll(){
+    preview(null);clearTimeout(tt);$('#toast').classList.remove('on');$('#sheet').classList.remove('on');
+    S.sel=[];S.records=seed();S.sound=true;document.body.classList.remove('muted');save();
+    aDate=null;aTab='For You';ff=false;HIST.length=0;
+    document.querySelectorAll('.scroll').forEach(n=>n.scrollTop=0);$('#home').scrollTop=0;
+    const cover=document.createElement('div');cover.style.cssText='position:absolute;inset:0;background:#fff;z-index:90;opacity:0;transition:opacity .35s';$('#app').appendChild(cover);
+    requestAnimationFrame(()=>cover.style.opacity='1');
+    setTimeout(()=>{view='';go('home');HIST.length=0;centerRail();renderHome();cover.style.opacity='0';setTimeout(()=>cover.remove(),400)},380);
+    dirty=false}
+  setInterval(()=>{if(!dirty||session)return;if(!['home','archive','report'].includes(view))return;if(performance.now()-last>=IDLE)resetAll()},500);}
 {const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;let seen=false;
   try{seen=localStorage.getItem('mub-a2hs')==='1'}catch(e){}
   if(ios&&!standalone&&!seen&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host))$('#a2hs').classList.add('on');
