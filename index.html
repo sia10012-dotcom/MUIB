@@ -811,9 +811,9 @@ document.addEventListener('keydown',e=>{if(view!=='home'||!['ArrowLeft','ArrowRi
       if(target){const t=el(target);t.style.animation='none';go(target);requestAnimationFrame(()=>t.style.animation='')}},350)};
   addEventListener('pointerup',end);addEventListener('pointercancel',end);}
 go('home');requestAnimationFrame(centerRail);
-/* exhibition mode: after 10 s without any touch on HOME, ARCHIVE or the report, the app quietly returns to the
+/* exhibition mode: after 30 s without any touch on HOME, ARCHIVE or the report, the app quietly returns to the
    very first HOME screen so the next visitor starts fresh. Never during Scent time or while a scent is burning. */
-{const IDLE=10000;let last=performance.now(),dirty=false;
+{const IDLE=30000;let last=performance.now(),dirty=false;
   const touch=()=>{last=performance.now();dirty=true};
   ['pointerdown','pointermove','wheel','keydown','touchstart'].forEach(t=>addEventListener(t,touch,{passive:true,capture:true}));
   addEventListener('scroll',touch,{passive:true,capture:true});
