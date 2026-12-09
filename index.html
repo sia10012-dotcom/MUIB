@@ -826,7 +826,7 @@ go('home');requestAnimationFrame(centerRail);
     requestAnimationFrame(()=>cover.style.opacity='1');
     setTimeout(()=>{view='';go('home');HIST.length=0;centerRail();renderHome();cover.style.opacity='0';setTimeout(()=>cover.remove(),400)},380);
     dirty=false}
-  setInterval(()=>{if(!dirty||session)return;if(!['home','archive','report'].includes(view))return;if(performance.now()-last>=IDLE)resetAll()},500);}
+  setInterval(()=>{if(!dirty||session)return;if(!['archive','report'].includes(view))return;/* HOME is never reset — only ARCHIVE and the report */if(performance.now()-last>=IDLE)resetAll()},500);}
 {const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;let seen=false;
   try{seen=localStorage.getItem('mub-a2hs')==='1'}catch(e){}
   if(ios&&!standalone&&!seen&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host))$('#a2hs').classList.add('on');
